@@ -135,6 +135,10 @@
         </div>
       </div>
       <div class="flex items-center gap-2">
+        <button id="btnRefreshApp" type="button" aria-label="Rafraîchir l’application (mise à jour)" title="Rafraîchir / Mettre à jour"
+          class="flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-700/80 bg-slate-900/90 text-lg transition active:scale-95 hover:border-cyan-400/60">
+          <span id="refreshIcon">🔄</span>
+        </button>
         <button id="btnMute" type="button" aria-label="Activer ou couper le son"
           class="flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-700/80 bg-slate-900/90 text-lg transition active:scale-95 hover:border-slate-600">
           🔊
@@ -483,15 +487,39 @@
           </div>
         </div>
 
-        <!-- Prev / Next Challenge Navigation -->
-        <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <!-- Verdict Panel: Défi réussi ou raté -->
+        <div class="rounded-2xl border border-slate-700/80 bg-slate-900/85 p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-slate-300">🏁 Verdict du défi</span>
+            <span id="verdictPointsHint" class="text-[11px] font-bold text-cyan-300">+2 pts si réussi • Gage si raté</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button id="btnChallengeSuccess" type="button"
+              class="flex h-14 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 text-sm font-black text-slate-950 shadow-lg shadow-emerald-500/25 transition active:scale-95">
+              <span class="text-lg">✅</span>
+              <span>Réussi !</span>
+            </button>
+            <button id="btnChallengeFail" type="button"
+              class="flex h-14 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-rose-600 to-pink-500 text-sm font-black text-white shadow-lg shadow-rose-600/25 transition active:scale-95">
+              <span class="text-lg">❌</span>
+              <span>Raté !</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Prev / Random / Next Challenge Navigation -->
+        <div class="grid grid-cols-3 gap-2 pt-1">
           <button id="btnPrevChallenge" type="button"
             class="h-11 rounded-2xl border border-slate-700/80 bg-slate-900/90 text-xs font-bold text-slate-200 transition active:scale-95 hover:bg-slate-800">
-            ← Défi précédent
+            ← Précédent
+          </button>
+          <button id="btnNextRandomChallenge" type="button"
+            class="h-11 rounded-2xl border border-cyan-500/40 bg-cyan-500/15 text-xs font-extrabold text-cyan-200 transition active:scale-95 hover:bg-cyan-500/25">
+            🎲 Hasard
           </button>
           <button id="btnNextChallenge" type="button"
             class="h-11 rounded-2xl border border-slate-700/80 bg-slate-900/90 text-xs font-bold text-slate-200 transition active:scale-95 hover:bg-slate-800">
-            Défi suivant →
+            Suivant →
           </button>
         </div>
       </div>
@@ -601,6 +629,46 @@
         <button id="modalConfirm" type="button"
           class="h-12 rounded-2xl bg-rose-600 text-sm font-extrabold text-white shadow-lg shadow-rose-600/30 transition active:scale-95">
           Confirmer
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Challenge Verdict Modal (Réussi / Raté) -->
+  <div id="verdictModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 p-4 backdrop-blur-md">
+    <div id="verdictCard" class="card-elevated animate-pop w-full max-w-sm rounded-3xl border-2 p-5 space-y-4 text-center">
+      <div class="space-y-1.5">
+        <div id="verdictEmoji" class="text-5xl">🎉</div>
+        <h3 id="verdictTitle" class="text-2xl font-black text-white">Défi réussi !</h3>
+        <p id="verdictSubtitle" class="text-sm font-semibold text-slate-300"></p>
+      </div>
+
+      <!-- Gage box shown when challenge failed -->
+      <div id="verdictGageBox" class="hidden rounded-2xl border border-rose-400/40 bg-slate-950/90 p-4 space-y-2">
+        <p class="text-[11px] font-extrabold uppercase tracking-wider text-rose-300">🎭 Gage obligatoire</p>
+        <div id="verdictGageEmoji" class="text-3xl">🎲</div>
+        <p id="verdictGageText" class="text-sm font-bold text-white leading-snug"></p>
+        <button id="btnVerdictRerollGage" type="button"
+          class="mt-1 inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-bold text-slate-200 transition active:scale-95 hover:bg-slate-700">
+          <span>🔄</span>
+          <span>Autre gage</span>
+        </button>
+      </div>
+
+      <div class="space-y-2.5 pt-1">
+        <button id="btnVerdictNextRandom" type="button"
+          class="neon-btn flex h-14 w-full items-center justify-center gap-2 rounded-2xl text-sm font-extrabold text-white transition">
+          <span>🎲</span>
+          <span>Défi aléatoire suivant</span>
+        </button>
+        <button id="btnVerdictBackWheel" type="button"
+          class="flex h-12 w-full items-center justify-center gap-2 rounded-2xl border border-violet-400/40 bg-violet-500/20 text-sm font-extrabold text-violet-200 transition active:scale-95 hover:bg-violet-500/30">
+          <span>🎡</span>
+          <span>Relancer la roue (joueur suivant)</span>
+        </button>
+        <button id="btnVerdictClose" type="button"
+          class="h-10 w-full rounded-xl text-xs font-bold text-slate-400 transition hover:text-white">
+          Fermer
         </button>
       </div>
     </div>
@@ -1571,9 +1639,10 @@
             pickedIds: [],
             lastWinnerId: null
           },
-          activeChallengeIndex: 0,
+          activeChallengeIndex: Math.floor(Math.random() * CHALLENGES.length),
           challengeCategory: 'Tous',
           completedChallenges: [],
+          failedChallenges: [],
           charCategory: 'Tous',
           currentCharacter: null,
           characterHidden: false,
@@ -1596,7 +1665,8 @@
             ...parsed,
             players: Array.isArray(parsed.players) ? parsed.players : def.players,
             wheel: { ...def.wheel, ...(parsed.wheel || {}) },
-            completedChallenges: Array.isArray(parsed.completedChallenges) ? parsed.completedChallenges : []
+            completedChallenges: Array.isArray(parsed.completedChallenges) ? parsed.completedChallenges : [],
+            failedChallenges: Array.isArray(parsed.failedChallenges) ? parsed.failedChallenges : []
           };
         } catch {
           return def;
@@ -1699,6 +1769,10 @@
           playTone(392, 0.12, 'triangle', 0.16, 0);
           playTone(523.25, 0.12, 'triangle', 0.16, 0.09);
           playTone(659.25, 0.28, 'triangle', 0.18, 0.18);
+        },
+        fail() {
+          playTone(330, 0.14, 'sawtooth', 0.12, 0, 260);
+          playTone(250, 0.24, 'sawtooth', 0.12, 0.14, 150);
         }
       };
 
@@ -1865,6 +1939,36 @@
         }
       });
 
+      document.getElementById('btnRefreshApp').addEventListener('click', async () => {
+        Sound.click();
+        const icon = document.getElementById('refreshIcon');
+        icon.style.display = 'inline-block';
+        icon.style.transition = 'transform 600ms linear';
+        icon.style.transform = 'rotate(360deg)';
+        showToast('Mise à jour et rafraîchissement… 🔄', 'cyan');
+        try {
+          if ('caches' in window) {
+            const keys = await caches.keys();
+            await Promise.all(keys.map((k) => caches.delete(k)));
+          }
+          if ('serviceWorker' in navigator) {
+            const regs = await navigator.serviceWorker.getRegistrations();
+            await Promise.all(regs.map((r) => r.update().catch(() => {})));
+          }
+        } catch {
+          // Ignore cache/SW errors on file://
+        }
+        setTimeout(() => {
+          try {
+            const url = new URL(window.location.href);
+            url.searchParams.set('v', String(Date.now()));
+            window.location.replace(url.toString());
+          } catch {
+            window.location.reload();
+          }
+        }, 350);
+      });
+
       /* =========================================================
          TAB 1 : JOUEURS
       ========================================================= */
@@ -2002,6 +2106,7 @@
             state.wheel.pickedIds = [];
             state.wheel.lastWinnerId = null;
             state.completedChallenges = [];
+            state.failedChallenges = [];
             saveState();
             renderPlayersTab();
             updateHeader();
@@ -2830,12 +2935,89 @@
       });
 
       function pickRandomChallengeIndex() {
-        const doneSet = new Set(state.completedChallenges);
-        let candidates = CHALLENGES.map((_, i) => i).filter((i) => !doneSet.has(CHALLENGES[i].id) && i !== state.activeChallengeIndex);
+        const playedSet = new Set([...state.completedChallenges, ...(state.failedChallenges || [])]);
+        let candidates = CHALLENGES.map((_, i) => i).filter((i) => !playedSet.has(CHALLENGES[i].id) && i !== state.activeChallengeIndex);
         if (candidates.length === 0) {
           candidates = CHALLENGES.map((_, i) => i).filter((i) => i !== state.activeChallengeIndex);
         }
         return candidates[Math.floor(Math.random() * candidates.length)];
+      }
+
+      function drawNextUniqueGage() {
+        if (!Array.isArray(state.usedGageIndexes)) state.usedGageIndexes = [];
+        let available = ALL_GAGES.map((_, idx) => idx).filter((idx) => !state.usedGageIndexes.includes(idx));
+        if (available.length === 0) {
+          state.usedGageIndexes = [];
+          available = ALL_GAGES.map((_, idx) => idx);
+        }
+        const chosenIdx = available[Math.floor(Math.random() * available.length)];
+        state.usedGageIndexes.push(chosenIdx);
+        const gage = ALL_GAGES[chosenIdx];
+        state.lastGage = gage;
+        saveState();
+        return gage;
+      }
+
+      function openVerdictModal(isSuccess) {
+        stopTimer();
+        cancelFinaleSignal();
+        const ch = CHALLENGES[state.activeChallengeIndex] || CHALLENGES[0];
+        const drawnPlayer = state.players.find((p) => p.id === state.wheel.lastWinnerId);
+        const ptsAward = ch.doublePoints ? 4 : 2;
+
+        if (!Array.isArray(state.failedChallenges)) state.failedChallenges = [];
+        // Update status lists cleanly
+        state.completedChallenges = state.completedChallenges.filter((id) => id !== ch.id);
+        state.failedChallenges = state.failedChallenges.filter((id) => id !== ch.id);
+
+        const card = document.getElementById('verdictCard');
+        const emoji = document.getElementById('verdictEmoji');
+        const title = document.getElementById('verdictTitle');
+        const sub = document.getElementById('verdictSubtitle');
+        const gageBox = document.getElementById('verdictGageBox');
+
+        if (isSuccess) {
+          state.completedChallenges.push(ch.id);
+          if (drawnPlayer) {
+            drawnPlayer.score += ptsAward;
+          }
+          saveState();
+          Sound.victory();
+          launchConfetti();
+
+          card.style.borderColor = 'rgba(52, 211, 153, 0.75)';
+          emoji.textContent = '🎉';
+          title.textContent = 'Défi réussi !';
+          sub.textContent = drawnPlayer
+            ? `${drawnPlayer.emoji} ${drawnPlayer.name} gagne +${ptsAward} pts${ch.doublePoints ? ' (Points ×2 !)' : ''} • Total : ${drawnPlayer.score} pts`
+            : `Bravo ! Défi « ${ch.shortTitle} » validé !`;
+          gageBox.classList.add('hidden');
+        } else {
+          state.failedChallenges.push(ch.id);
+          const gage = drawNextUniqueGage();
+          Sound.fail();
+
+          card.style.borderColor = 'rgba(244, 63, 94, 0.75)';
+          emoji.textContent = '😅';
+          title.textContent = 'Défi raté !';
+          sub.textContent = drawnPlayer
+            ? `Dommage ${drawnPlayer.emoji} ${drawnPlayer.name}… place au gage !`
+            : 'Dommage ! Voici le gage à réaliser :';
+          document.getElementById('verdictGageEmoji').textContent = gage.emoji;
+          document.getElementById('verdictGageText').textContent = gage.text;
+          gageBox.classList.remove('hidden');
+        }
+
+        renderChallengesTab(false);
+        const modal = document.getElementById('verdictModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeVerdictModal() {
+        const modal = document.getElementById('verdictModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
       }
 
       function selectChallenge(index) {
@@ -2851,9 +3033,10 @@
       function renderChallengesTab(syncTimerIfIdle = true) {
         const ch = CHALLENGES[state.activeChallengeIndex] || CHALLENGES[0];
         const doneSet = new Set(state.completedChallenges);
+        const failSet = new Set(state.failedChallenges || []);
 
         document.getElementById('challengesHeading').textContent = `Les ${CHALLENGES.length} défis`;
-        document.getElementById('challengesProgress').textContent = `${doneSet.size} / ${CHALLENGES.length} terminés`;
+        document.getElementById('challengesProgress').textContent = `${doneSet.size} ✅ • ${failSet.size} ❌`;
 
         // Category filter pills
         const catPillsEl = document.getElementById('challengeCategoryPills');
@@ -2888,6 +3071,7 @@
           if (currentCat !== 'Tous' && item.cat !== currentCat) return;
           const active = idx === state.activeChallengeIndex;
           const isDone = doneSet.has(item.id);
+          const isFailed = failSet.has(item.id);
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = `relative flex shrink-0 items-center gap-1.5 rounded-2xl px-3.5 py-2.5 text-xs font-extrabold transition active:scale-95 ${
@@ -2898,7 +3082,7 @@
           btn.innerHTML = `
             <span>${item.icon}</span>
             <span>${item.number}. ${escapeHtml(item.shortTitle)}</span>
-            ${isDone ? '<span class="ml-0.5 text-emerald-300">✓</span>' : ''}
+            ${isDone ? '<span class="ml-0.5 text-emerald-300">✓</span>' : (isFailed ? '<span class="ml-0.5 text-rose-400">✕</span>' : '')}
           `;
           btn.addEventListener('click', () => {
             Sound.click();
@@ -2931,6 +3115,9 @@
         document.getElementById('chDoubleBadge').classList.toggle('hidden', !ch.doublePoints);
         document.getElementById('chTitle').textContent = ch.title;
         document.getElementById('chDesc').textContent = ch.description;
+        document.getElementById('verdictPointsHint').textContent = ch.doublePoints
+          ? '+4 pts (×2) si réussi • Gage si raté'
+          : '+2 pts si réussi • Gage si raté';
 
         const isDone = doneSet.has(ch.id);
         const doneBtn = document.getElementById('btnToggleDone');
@@ -3015,6 +3202,48 @@
         Sound.gageReveal();
         selectChallenge(pick);
         showToast(`🎲 Défi #${CHALLENGES[pick].number} : ${CHALLENGES[pick].shortTitle}`, 'cyan');
+      });
+
+      document.getElementById('btnNextRandomChallenge').addEventListener('click', () => {
+        const pick = pickRandomChallengeIndex();
+        state.challengeCategory = 'Tous';
+        Sound.gageReveal();
+        selectChallenge(pick);
+        showToast(`🎲 Défi #${CHALLENGES[pick].number} : ${CHALLENGES[pick].shortTitle}`, 'cyan');
+      });
+
+      document.getElementById('btnChallengeSuccess').addEventListener('click', () => openVerdictModal(true));
+      document.getElementById('btnChallengeFail').addEventListener('click', () => openVerdictModal(false));
+
+      document.getElementById('btnVerdictRerollGage').addEventListener('click', () => {
+        const gage = drawNextUniqueGage();
+        document.getElementById('verdictGageEmoji').textContent = gage.emoji;
+        document.getElementById('verdictGageText').textContent = gage.text;
+        Sound.gageReveal();
+      });
+
+      document.getElementById('btnVerdictNextRandom').addEventListener('click', () => {
+        closeVerdictModal();
+        const pick = pickRandomChallengeIndex();
+        state.challengeCategory = 'Tous';
+        Sound.gageReveal();
+        selectChallenge(pick);
+        showToast(`🎲 Nouveau défi : ${CHALLENGES[pick].shortTitle}`, 'cyan');
+      });
+
+      document.getElementById('btnVerdictBackWheel').addEventListener('click', () => {
+        closeVerdictModal();
+        Sound.click();
+        switchTab('roue');
+      });
+
+      document.getElementById('btnVerdictClose').addEventListener('click', () => {
+        Sound.click();
+        closeVerdictModal();
+      });
+
+      document.getElementById('verdictModal').addEventListener('click', (e) => {
+        if (e.target.id === 'verdictModal') closeVerdictModal();
       });
 
       /* =========================================================
@@ -3223,6 +3452,15 @@
       function escapeAttr(str) {
         return escapeHtml(str).replace(/'/g, '&#39;');
       }
+
+      // Clean cache-buster query param after a forced refresh so the URL stays clean
+      try {
+        const u = new URL(window.location.href);
+        if (u.searchParams.has('v')) {
+          u.searchParams.delete('v');
+          window.history.replaceState({}, '', u.toString());
+        }
+      } catch {}
 
       // Register Service Worker using relative path for GitHub Pages subpath support
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
