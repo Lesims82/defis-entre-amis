@@ -1,0 +1,2310 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Défis entre amis</title>
+  <meta name="description" content="Application mobile de défis d'intérieur entre amis avec roue de la fortune, 7 épreuves chronométrées, scores et gages." />
+  <meta name="theme-color" content="#020617" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Défis entre amis" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            slate: {
+              950: '#020617'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #020617;
+      color: #f8fafc;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      overscroll-behavior-y: none;
+    }
+    body {
+      background-image:
+        radial-gradient(circle at 15% 0%, rgba(168, 85, 247, 0.18), transparent 42%),
+        radial-gradient(circle at 85% 10%, rgba(6, 182, 212, 0.16), transparent 40%),
+        radial-gradient(circle at 50% 100%, rgba(244, 63, 94, 0.12), transparent 45%);
+      background-attachment: fixed;
+      min-height: 100dvh;
+    }
+    button, input, select {
+      touch-action: manipulation;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .safe-bottom {
+      padding-bottom: calc(0.5rem + env(safe-area-inset-bottom));
+    }
+    .main-pad-bottom {
+      padding-bottom: calc(6.25rem + env(safe-area-inset-bottom));
+    }
+    .card-elevated {
+      background: linear-gradient(180deg, rgba(30, 41, 59, 0.72) 0%, rgba(15, 23, 42, 0.88) 100%);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(12px);
+    }
+    .neon-btn {
+      background: linear-gradient(135deg, #ec4899 0%, #8b5cf6 52%, #06b6d4 100%);
+      box-shadow: 0 8px 25px -6px rgba(139, 92, 246, 0.6);
+    }
+    .neon-btn:active {
+      transform: scale(0.97);
+    }
+    @keyframes pointerBounce {
+      0% { transform: translateX(-50%) rotate(0deg); }
+      35% { transform: translateX(-50%) rotate(-18deg); }
+      100% { transform: translateX(-50%) rotate(0deg); }
+    }
+    .pointer-tick {
+      animation: pointerBounce 110ms ease-out;
+    }
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.92) translateY(8px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-pop {
+      animation: popIn 240ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.55); }
+      50% { box-shadow: 0 0 28px 6px rgba(34, 197, 94, 0.75); }
+    }
+    .go-flash {
+      animation: pulseGlow 0.8s ease-in-out infinite;
+    }
+    .confetti-piece {
+      position: fixed;
+      width: 9px;
+      height: 14px;
+      border-radius: 2px;
+      pointer-events: none;
+      z-index: 90;
+      will-change: transform, opacity;
+    }
+    .tab-panel {
+      display: none;
+    }
+    .tab-panel.active {
+      display: block;
+      animation: popIn 180ms ease-out;
+    }
+  </style>
+</head>
+<body class="text-slate-100 antialiased selection:bg-fuchsia-500/40">
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-40 border-b border-slate-800/80 bg-slate-950/85 backdrop-blur-lg">
+    <div class="mx-auto flex max-w-lg items-center justify-between px-4 py-3">
+      <div class="flex items-center gap-2.5">
+        <div class="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-fuchsia-500 via-violet-500 to-cyan-400 text-xl shadow-lg shadow-violet-500/30">
+          ⚡
+        </div>
+        <div>
+          <h1 class="text-base font-extrabold tracking-tight text-white leading-tight">Défis entre amis</h1>
+          <p id="headerSubtitle" class="text-xs text-slate-400 leading-tight">4 joueurs prêts</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btnMute" type="button" aria-label="Activer ou couper le son"
+          class="flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-700/80 bg-slate-900/90 text-lg transition active:scale-95 hover:border-slate-600">
+          🔊
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="pointer-events-none fixed left-1/2 top-16 z-50 flex w-[92%] max-w-md -translate-x-1/2 flex-col items-center gap-2"></div>
+
+  <!-- Main Content -->
+  <main class="mx-auto max-w-lg px-4 pt-4 main-pad-bottom">
+
+    <!-- ==================== TAB 1 : JOUEURS ==================== -->
+    <section id="tab-joueurs" class="tab-panel space-y-4">
+      <!-- Quick Player Count & Add -->
+      <div class="card-elevated rounded-3xl p-4 space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-lg font-bold text-white">Équipe & Joueurs</h2>
+            <p class="text-xs text-slate-400">Touche l'avatar pour changer l'emoji et la couleur</p>
+          </div>
+          <div class="flex items-center gap-1.5 rounded-2xl border border-slate-700/80 bg-slate-950/70 p-1">
+            <button id="btnDecPlayer" type="button" aria-label="Retirer un joueur"
+              class="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-800 text-lg font-bold text-slate-200 transition active:scale-90 hover:bg-slate-700">−</button>
+            <span id="playerCountBadge" class="min-w-[2.25rem] text-center text-sm font-extrabold text-cyan-300 tabular-nums">4</span>
+            <button id="btnIncPlayer" type="button" aria-label="Ajouter un joueur rapide"
+              class="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-600 text-lg font-bold text-white transition active:scale-90 hover:bg-violet-500">+</button>
+          </div>
+        </div>
+
+        <form id="addPlayerForm" class="flex gap-2">
+          <input id="newPlayerInput" type="text" maxlength="20" autocomplete="off"
+            placeholder="Prénom du nouveau joueur..."
+            class="h-12 flex-1 rounded-2xl border border-slate-700 bg-slate-950/90 px-4 text-sm font-medium text-white placeholder-slate-500 outline-none transition focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/25" />
+          <button type="submit"
+            class="neon-btn h-12 shrink-0 rounded-2xl px-5 text-sm font-extrabold text-white transition">
+            + Ajouter
+          </button>
+        </form>
+      </div>
+
+      <!-- Players List -->
+      <div id="playersList" class="space-y-2.5"></div>
+
+      <!-- Reset Controls -->
+      <div class="card-elevated rounded-3xl p-4 space-y-3">
+        <h3 class="text-sm font-bold uppercase tracking-wider text-slate-400">Gestion de la partie</h3>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button id="btnResetScores" type="button"
+            class="flex min-h-[52px] items-center justify-center gap-2 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-sm font-bold text-amber-300 transition active:scale-95 hover:bg-amber-500/20">
+            <span>🔄</span>
+            <span>Scores à 0</span>
+          </button>
+          <button id="btnResetAll" type="button"
+            class="flex min-h-[52px] items-center justify-center gap-2 rounded-2xl border border-rose-500/30 bg-rose-500/10 px-3 py-2.5 text-sm font-bold text-rose-300 transition active:scale-95 hover:bg-rose-500/20">
+            <span>🗑️</span>
+            <span>Tout réinitialiser</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2 : ROUE ==================== -->
+    <section id="tab-roue" class="tab-panel space-y-4">
+      <!-- No-repeat Toggle Card -->
+      <div class="card-elevated rounded-3xl p-4">
+        <div class="flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <p class="text-sm font-bold text-white">Sans remise (chacun son tour)</p>
+            <p class="text-xs text-slate-400">Ne pas retomber sur un joueur déjà tiré</p>
+          </div>
+          <button id="toggleNoRepeat" type="button" role="switch" aria-checked="true"
+            class="relative inline-flex h-8 w-14 shrink-0 items-center rounded-full bg-violet-600 p-1 transition-colors">
+            <span id="toggleNoRepeatKnob" class="inline-block h-6 w-6 translate-x-6 rounded-full bg-white shadow transition-transform"></span>
+          </button>
+        </div>
+        <div id="wheelRoundInfo" class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/80 pt-3 text-xs">
+          <span id="wheelRemainingText" class="font-semibold text-cyan-300">4 / 4 restants dans ce tour</span>
+          <button id="btnResetRound" type="button"
+            class="hidden rounded-xl border border-slate-700 bg-slate-800/90 px-3 py-1.5 text-xs font-bold text-slate-200 transition active:scale-95 hover:bg-slate-700">
+            ↺ Remettre tout le monde
+          </button>
+        </div>
+      </div>
+
+      <!-- Wheel Canvas Card -->
+      <div class="card-elevated relative rounded-3xl p-4 flex flex-col items-center">
+        <div id="wheelEmptyState" class="hidden py-10 text-center space-y-3">
+          <div class="text-4xl">👥</div>
+          <p class="text-sm font-semibold text-slate-300">Ajoute au moins un joueur pour lancer la roue !</p>
+          <button type="button" data-goto="joueurs"
+            class="neon-btn rounded-2xl px-5 py-3 text-sm font-extrabold text-white">
+            Ajouter des joueurs
+          </button>
+        </div>
+
+        <div id="wheelWrapper" class="relative flex w-full max-w-[330px] flex-col items-center">
+          <!-- Top Pointer -->
+          <div id="wheelPointer"
+            class="pointer-events-none absolute -top-2 left-1/2 z-20 -translate-x-1/2 drop-shadow-[0_4px_10px_rgba(244,63,94,0.8)]">
+            <svg width="36" height="40" viewBox="0 0 36 40" fill="none">
+              <path d="M18 38L3 8C1.5 5 3.7 1.5 7 1.5H29C32.3 1.5 34.5 5 33 8L18 38Z" fill="#f43f5e" stroke="#ffffff" stroke-width="3" />
+            </svg>
+          </div>
+
+          <!-- Canvas -->
+          <div class="relative mt-2 aspect-square w-full">
+            <canvas id="wheelCanvas" class="h-full w-full rounded-full shadow-[0_0_40px_-8px_rgba(139,92,246,0.55)]"></canvas>
+            <!-- Center Hub Button -->
+            <button id="btnWheelHub" type="button" aria-label="Lancer la roue"
+              class="absolute left-1/2 top-1/2 z-10 flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-4 border-white/90 bg-slate-950 text-xs font-black uppercase tracking-wider text-white shadow-xl transition active:scale-90">
+              GO!
+            </button>
+          </div>
+        </div>
+
+        <!-- Spin Button -->
+        <button id="btnSpinWheel" type="button"
+          class="neon-btn mt-5 flex h-14 w-full items-center justify-center gap-2.5 rounded-2xl text-base font-extrabold text-white transition disabled:opacity-50">
+          <span class="text-xl">🎡</span>
+          <span id="btnSpinLabel">Lancer la roue !</span>
+        </button>
+      </div>
+
+      <!-- Winner Card -->
+      <div id="wheelWinnerCard" class="hidden card-elevated animate-pop rounded-3xl border-2 p-4 space-y-3.5">
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div id="winnerAvatar" class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-3xl shadow-lg"></div>
+            <div class="min-w-0">
+              <p class="text-xs font-bold uppercase tracking-wider text-fuchsia-300">Joueur tiré au sort</p>
+              <h3 id="winnerName" class="truncate text-2xl font-black text-white"></h3>
+              <p id="winnerScore" class="text-xs font-semibold text-slate-400"></p>
+            </div>
+          </div>
+          <span class="text-3xl">🎉</span>
+        </div>
+
+        <!-- Quick Actions for Winner -->
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" data-winner-pts="1"
+            class="h-12 rounded-2xl border border-emerald-500/40 bg-emerald-500/15 text-sm font-extrabold text-emerald-300 transition active:scale-95 hover:bg-emerald-500/25">+1 pt</button>
+          <button type="button" data-winner-pts="2"
+            class="h-12 rounded-2xl border border-cyan-500/40 bg-cyan-500/15 text-sm font-extrabold text-cyan-300 transition active:scale-95 hover:bg-cyan-500/25">+2 pts</button>
+          <button type="button" data-winner-pts="3"
+            class="h-12 rounded-2xl border border-fuchsia-500/40 bg-fuchsia-500/15 text-sm font-extrabold text-fuchsia-300 transition active:scale-95 hover:bg-fuchsia-500/25">+3 pts</button>
+        </div>
+
+        <button id="btnGoCurrentChallenge" type="button"
+          class="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-slate-800/95 border border-slate-700 text-sm font-bold text-white transition active:scale-95 hover:bg-slate-700">
+          <span>🎯</span>
+          <span id="btnGoCurrentChallengeLabel">Voir le défi en cours</span>
+          <span>→</span>
+        </button>
+      </div>
+
+      <!-- Already Picked Strip -->
+      <div id="pickedStripCard" class="hidden card-elevated rounded-3xl p-3.5">
+        <p class="mb-2 text-xs font-bold uppercase tracking-wider text-slate-400">Déjà passés ce tour-ci</p>
+        <div id="pickedChips" class="flex flex-wrap gap-2"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3 : DÉFIS ==================== -->
+    <section id="tab-defis" class="tab-panel space-y-4">
+      <!-- 7 Challenges Quick Selector Strip -->
+      <div class="space-y-2">
+        <div class="flex items-center justify-between px-1">
+          <h2 class="text-sm font-bold uppercase tracking-wider text-slate-400">Les 7 épreuves</h2>
+          <span id="challengesProgress" class="text-xs font-bold text-cyan-300">0 / 7 terminées</span>
+        </div>
+        <div id="challengePills" class="no-scrollbar flex gap-2 overflow-x-auto pb-1"></div>
+      </div>
+
+      <!-- Active Challenge Detail Card -->
+      <div id="activeChallengeCard" class="card-elevated rounded-3xl p-4 space-y-4">
+        <!-- Header -->
+        <div class="flex items-start justify-between gap-3">
+          <div class="flex items-start gap-3 min-w-0">
+            <div id="chIcon" class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-slate-800 text-3xl border border-slate-700"></div>
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span id="chBadge" class="rounded-lg bg-violet-500/20 px-2 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-violet-300">Défi 1/7</span>
+                <span id="chDoubleBadge" class="hidden rounded-lg bg-amber-500/25 border border-amber-400/40 px-2 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-amber-300">⭐ Points ×2</span>
+              </div>
+              <h3 id="chTitle" class="mt-1 text-xl font-black text-white leading-snug"></h3>
+            </div>
+          </div>
+          <button id="btnToggleDone" type="button"
+            class="shrink-0 rounded-2xl border px-3 py-2 text-xs font-extrabold transition active:scale-95">
+            Fait ✓
+          </button>
+        </div>
+
+        <!-- Rule Description -->
+        <p id="chDesc" class="text-sm leading-relaxed text-slate-300"></p>
+
+        <!-- Material Needed -->
+        <div class="rounded-2xl border border-slate-800 bg-slate-950/65 p-3">
+          <p class="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">🎒 Matériel nécessaire</p>
+          <div id="chMaterials" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <!-- Special Module: Challenge 2 Character Generator -->
+        <div id="moduleCharacterGen" class="hidden rounded-2xl border border-fuchsia-500/30 bg-fuchsia-950/20 p-3.5 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-fuchsia-300">🎭 Générateur de personnages</span>
+            <button id="btnToggleHideChar" type="button"
+              class="rounded-xl border border-fuchsia-500/40 bg-fuchsia-500/15 px-2.5 py-1 text-xs font-bold text-fuchsia-200 transition active:scale-95">
+              🙈 Masquer
+            </button>
+          </div>
+          <div id="charCategoryPills" class="no-scrollbar flex gap-1.5 overflow-x-auto pb-0.5"></div>
+          <div class="rounded-2xl bg-slate-950/90 border border-slate-800 p-4 text-center">
+            <p id="charCategoryTag" class="text-[11px] font-bold uppercase tracking-wider text-cyan-400"></p>
+            <p id="charDisplay" class="mt-1 text-2xl font-black text-white">Clique pour tirer !</p>
+          </div>
+          <button id="btnGenerateChar" type="button"
+            class="neon-btn flex h-12 w-full items-center justify-center gap-2 rounded-2xl text-sm font-extrabold text-white transition">
+            <span>🎲</span>
+            <span>Tirer un personnage aléatoire</span>
+          </button>
+        </div>
+
+        <!-- Special Module: Challenge 4 Drawing Theme Generator -->
+        <div id="moduleDrawingGen" class="hidden rounded-2xl border border-cyan-500/30 bg-cyan-950/20 p-3.5 space-y-3">
+          <span class="block text-xs font-extrabold uppercase tracking-wider text-cyan-300">🎨 Générateur de thèmes à dessiner</span>
+          <div class="rounded-2xl bg-slate-950/90 border border-slate-800 p-4 text-center">
+            <p id="drawingDisplay" class="text-xl font-black text-white">Clique pour un thème !</p>
+          </div>
+          <button id="btnGenerateDrawing" type="button"
+            class="neon-btn flex h-12 w-full items-center justify-center gap-2 rounded-2xl text-sm font-extrabold text-white transition">
+            <span>✏️</span>
+            <span>Nouveau thème de dessin</span>
+          </button>
+        </div>
+
+        <!-- Special Module: Challenge 7 Finale Random GO Signal -->
+        <div id="moduleFinaleGo" class="hidden rounded-2xl border border-amber-500/35 bg-amber-950/20 p-3.5 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-amber-300">⚡ Arbitre automatique (Duel 1v1)</span>
+            <span class="text-[11px] font-bold text-amber-200/80">Délai surprise 2–5s</span>
+          </div>
+          <div id="finaleSignalBox" class="rounded-2xl border border-slate-800 bg-slate-950/90 p-5 text-center transition-all">
+            <p id="finaleSignalText" class="text-xl font-black text-slate-200">Prêts pour le duel ?</p>
+            <p id="finaleSignalSub" class="mt-1 text-xs text-slate-400">Mains derrière le dos, stylo au milieu !</p>
+          </div>
+          <button id="btnFinaleGo" type="button"
+            class="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-amber-500 to-rose-500 text-sm font-extrabold text-white shadow-lg shadow-amber-500/25 transition active:scale-95">
+            <span>🔔</span>
+            <span id="btnFinaleGoLabel">Lancer le signal « GO ! » surprise</span>
+          </button>
+        </div>
+
+        <!-- Integrated Timer Block (Available on ALL 7 Challenges) -->
+        <div class="rounded-2xl border border-slate-700/80 bg-slate-950/80 p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span id="timerLabel" class="text-xs font-extrabold uppercase tracking-wider text-slate-400">⏱️ Chronomètre</span>
+            <div id="timerPresets" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <!-- Challenge 5 Blind Timer Toggle -->
+          <div id="blindTimerRow" class="hidden flex items-center justify-between rounded-xl border border-violet-500/30 bg-violet-500/10 px-3 py-2">
+            <span class="text-xs font-bold text-violet-200">🙈 Masquer le chrono après 2s</span>
+            <button id="toggleBlindTimer" type="button" role="switch" aria-checked="true"
+              class="relative inline-flex h-6 w-11 items-center rounded-full bg-violet-600 p-0.5 transition-colors">
+              <span id="toggleBlindTimerKnob" class="inline-block h-5 w-5 translate-x-5 rounded-full bg-white shadow transition-transform"></span>
+            </button>
+          </div>
+
+          <!-- Timer Display -->
+          <div class="text-center py-1">
+            <div id="timerDisplay" class="font-mono text-5xl font-black tracking-tight text-white tabular-nums">01:00</div>
+            <p id="timerSubText" class="mt-1 min-h-[1.25rem] text-xs font-semibold text-cyan-300"></p>
+          </div>
+
+          <!-- Timer Controls -->
+          <div class="grid grid-cols-3 gap-2">
+            <button id="btnTimerStart" type="button"
+              class="col-span-2 flex h-14 items-center justify-center gap-2 rounded-2xl bg-emerald-500 py-3 text-base font-extrabold text-slate-950 shadow-lg shadow-emerald-500/25 transition active:scale-95">
+              <span>▶</span>
+              <span id="btnTimerStartLabel">Démarrer</span>
+            </button>
+            <button id="btnTimerReset" type="button"
+              class="flex h-14 items-center justify-center gap-1.5 rounded-2xl border border-slate-700 bg-slate-800 py-3 text-sm font-bold text-slate-200 transition active:scale-95 hover:bg-slate-700">
+              <span>↺</span>
+              <span>Reset</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Prev / Next Challenge Navigation -->
+        <div class="grid grid-cols-2 gap-2.5 pt-1">
+          <button id="btnPrevChallenge" type="button"
+            class="h-11 rounded-2xl border border-slate-700/80 bg-slate-900/90 text-xs font-bold text-slate-200 transition active:scale-95 hover:bg-slate-800">
+            ← Défi précédent
+          </button>
+          <button id="btnNextChallenge" type="button"
+            class="h-11 rounded-2xl border border-slate-700/80 bg-slate-900/90 text-xs font-bold text-slate-200 transition active:scale-95 hover:bg-slate-800">
+            Défi suivant →
+          </button>
+        </div>
+      </div>
+
+      <!-- Quick Gages Section inside Défis Tab -->
+      <div class="card-elevated rounded-3xl p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="text-base font-extrabold text-white">😜 Gages rapides</h3>
+            <p class="text-xs text-slate-400">Petits gages express entre deux manches</p>
+          </div>
+          <button id="btnQuickGage" type="button"
+            class="rounded-2xl border border-fuchsia-500/40 bg-fuchsia-500/15 px-3.5 py-2 text-xs font-extrabold text-fuchsia-200 transition active:scale-95 hover:bg-fuchsia-500/25">
+            🎲 Piocher
+          </button>
+        </div>
+
+        <div id="quickGageHighlight" class="hidden rounded-2xl border border-fuchsia-400/40 bg-gradient-to-r from-fuchsia-500/20 to-violet-500/20 p-3 text-sm font-bold text-white"></div>
+
+        <div id="quickGagesList" class="grid grid-cols-1 gap-2"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4 : SCORES & GAGES ==================== -->
+    <section id="tab-scores" class="tab-panel space-y-4">
+      <!-- Real-Time Visual Podium -->
+      <div class="card-elevated rounded-3xl p-4">
+        <div class="mb-3 flex items-center justify-between">
+          <h2 class="text-lg font-extrabold text-white">🏆 Podium en direct</h2>
+          <span id="podiumLeaderNote" class="text-xs font-semibold text-amber-300"></span>
+        </div>
+        <div id="podiumContainer" class="flex items-end justify-center gap-2.5 pt-4 pb-1 min-h-[185px]"></div>
+      </div>
+
+      <!-- Scoreboard -->
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between px-1">
+          <h3 class="text-sm font-bold uppercase tracking-wider text-slate-400">Tableau des scores</h3>
+          <span id="doublePointsHint" class="hidden rounded-full bg-amber-500/20 px-2.5 py-0.5 text-[11px] font-bold text-amber-300">Finale : pense aux points ×2 !</span>
+        </div>
+        <div id="scoreboardList" class="space-y-2.5"></div>
+      </div>
+
+      <!-- Loser Gage Generator Card -->
+      <div class="card-elevated rounded-3xl p-4 space-y-3.5 border border-rose-500/25">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="text-base font-extrabold text-white">🎭 Gage pour les perdants</h3>
+            <p id="losersHint" class="text-xs text-slate-400">Tire un gage amusant au hasard</p>
+          </div>
+          <span class="text-2xl">🔥</span>
+        </div>
+
+        <div id="randomGageBox" class="rounded-2xl border border-slate-800 bg-slate-950/85 p-4 text-center min-h-[92px] flex flex-col items-center justify-center">
+          <p id="randomGageEmoji" class="text-3xl mb-1">🎲</p>
+          <p id="randomGageText" class="text-base font-bold text-slate-200 leading-snug">Appuie sur le bouton pour tirer un gage !</p>
+        </div>
+
+        <button id="btnDrawGage" type="button"
+          class="flex h-14 w-full items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-r from-rose-500 via-fuchsia-500 to-amber-500 text-base font-extrabold text-white shadow-lg shadow-rose-500/30 transition active:scale-95">
+          <span class="text-xl">🎲</span>
+          <span>Tirer un gage au hasard</span>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bottom Tab Navigation -->
+  <nav class="fixed bottom-0 left-0 right-0 z-40 border-t border-slate-800/90 bg-slate-950/95 backdrop-blur-xl safe-bottom">
+    <div class="mx-auto grid max-w-lg grid-cols-4 gap-1 px-2 pt-2">
+      <button type="button" data-tab="joueurs" class="nav-tab flex flex-col items-center justify-center rounded-2xl py-2 text-slate-400 transition active:scale-95">
+        <span class="text-xl leading-none">👥</span>
+        <span class="mt-1 text-[11px] font-bold leading-none">Joueurs</span>
+      </button>
+      <button type="button" data-tab="roue" class="nav-tab flex flex-col items-center justify-center rounded-2xl py-2 text-slate-400 transition active:scale-95">
+        <span class="text-xl leading-none">🎡</span>
+        <span class="mt-1 text-[11px] font-bold leading-none">Roue</span>
+      </button>
+      <button type="button" data-tab="defis" class="nav-tab flex flex-col items-center justify-center rounded-2xl py-2 text-slate-400 transition active:scale-95">
+        <span class="text-xl leading-none">🎯</span>
+        <span class="mt-1 text-[11px] font-bold leading-none">Défis</span>
+      </button>
+      <button type="button" data-tab="scores" class="nav-tab flex flex-col items-center justify-center rounded-2xl py-2 text-slate-400 transition active:scale-95">
+        <span class="text-xl leading-none">🏆</span>
+        <span class="mt-1 text-[11px] font-bold leading-none">Scores & Gages</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Confirmation Modal -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm">
+    <div class="card-elevated animate-pop w-full max-w-sm rounded-3xl p-5 space-y-4 border border-slate-700">
+      <div class="space-y-1">
+        <h3 id="modalTitle" class="text-lg font-extrabold text-white">Confirmation</h3>
+        <p id="modalMessage" class="text-sm text-slate-300"></p>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button id="modalCancel" type="button"
+          class="h-12 rounded-2xl border border-slate-700 bg-slate-800 text-sm font-bold text-slate-200 transition active:scale-95">
+          Annuler
+        </button>
+        <button id="modalConfirm" type="button"
+          class="h-12 rounded-2xl bg-rose-600 text-sm font-extrabold text-white shadow-lg shadow-rose-600/30 transition active:scale-95">
+          Confirmer
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* =========================================================
+         DATA & CONSTANTS
+      ========================================================= */
+      const STORAGE_KEY = 'defis_entre_amis_state_v1';
+
+      const PLAYER_PRESETS = [
+        { emoji: '🦊', color: '#f43f5e' },
+        { emoji: '🚀', color: '#06b6d4' },
+        { emoji: '⚡', color: '#a855f7' },
+        { emoji: '🦖', color: '#22c55e' },
+        { emoji: '🎮', color: '#f97316' },
+        { emoji: '🦄', color: '#ec4899' },
+        { emoji: '🐼', color: '#3b82f6' },
+        { emoji: '🌟', color: '#eab308' },
+        { emoji: '🐙', color: '#14b8a6' },
+        { emoji: '👾', color: '#8b5cf6' },
+        { emoji: '🐯', color: '#ef4444' },
+        { emoji: '🦋', color: '#38bdf8' }
+      ];
+
+      const CHALLENGES = [
+        {
+          id: 'cookie',
+          number: 1,
+          icon: '🍪',
+          shortTitle: 'Cookie',
+          title: 'Le défi du cookie',
+          description: 'Pose un biscuit sur ton front et fais-le glisser jusqu’à ta bouche en bougeant uniquement ton visage, sans utiliser les mains ! Si le cookie tombe, tu recommences depuis le front.',
+          materials: ['Biscuits / cookies (1 par joueur + rab)', 'Une chaise (optionnel)'],
+          timerMode: 'countdown',
+          defaultDuration: 60,
+          presets: [30, 60, 90],
+          doublePoints: false
+        },
+        {
+          id: 'quisuisje',
+          number: 2,
+          icon: '🎭',
+          shortTitle: 'Qui suis-je',
+          title: 'Le « Qui suis-je ? » perso',
+          description: 'Colle un post-it sur le front du joueur avec le nom d’un personnage (jeu vidéo, manga, film ou youtubeur). Il pose des questions où l’on répond par Oui ou Non pour deviner avant la fin du chrono !',
+          materials: ['Post-its (ou papier + scotch)', 'Stylos ou feutres'],
+          timerMode: 'countdown',
+          defaultDuration: 90,
+          presets: [60, 90, 120],
+          doublePoints: false
+        },
+        {
+          id: 'flipcup',
+          number: 3,
+          icon: '🥤',
+          shortTitle: 'Flip Cup',
+          title: 'Le défi des gobelets « Flip Cup »',
+          description: 'Pose un gobelet au bord de la table. D’une pichenette avec les doigts sous le bord, retourne-le dans les airs pour qu’il retombe parfaitement posé sur l’autre face ! Fais le maximum de réussites dans le temps imparti.',
+          materials: ['Gobelets en plastique ou carton rigide', 'Une table stable'],
+          timerMode: 'countdown',
+          defaultDuration: 45,
+          presets: [30, 45, 60],
+          doublePoints: false
+        },
+        {
+          id: 'dessin',
+          number: 4,
+          icon: '🎨',
+          shortTitle: 'Dessin',
+          title: 'Le dessin à l’aveugle',
+          description: 'Pose une feuille sur ta tête (sur un livre rigide) ou ferme les yeux, et dessine le thème tiré au sort sans regarder ! À la fin du chrono, tout le monde vote pour le dessin le plus réussi ou le plus drôle.',
+          materials: ['Feuilles de papier', 'Feutres ou crayons', 'Un livre rigide (support sur la tête)'],
+          timerMode: 'countdown',
+          defaultDuration: 45,
+          presets: [30, 45, 60],
+          doublePoints: false
+        },
+        {
+          id: 'chrono10',
+          number: 5,
+          icon: '⏱️',
+          shortTitle: 'Chrono 10s',
+          title: 'Le chrono à 10 secondes',
+          description: 'Ferme les yeux au top départ et lève la main (ou crie « Stop ! ») quand tu penses être exactement à 10 secondes (ou 20 secondes). Le joueur le plus proche de la cible remporte les points !',
+          materials: ['Aucun matériel (juste ce téléphone !)'],
+          timerMode: 'stopwatch',
+          defaultDuration: 10,
+          presets: [10, 20],
+          doublePoints: false
+        },
+        {
+          id: 'boulettes',
+          number: 6,
+          icon: '🧦',
+          shortTitle: 'Boulettes',
+          title: 'Le lancer de boulettes en duo',
+          description: 'En équipe de 2 : un joueur tient une passoire ou un saladier (devant lui ou sur sa tête) pendant que l’autre lance des chaussettes enroulées ou boulettes de papier depuis la ligne. Maximum de paniers en 1 minute !',
+          materials: ['Chaussettes enroulées ou boulettes de papier', 'Passoire, saladier ou seau', 'Ligne de lancer au sol'],
+          timerMode: 'countdown',
+          defaultDuration: 60,
+          presets: [45, 60, 90],
+          doublePoints: false
+        },
+        {
+          id: 'finale',
+          number: 7,
+          icon: '⚡',
+          shortTitle: 'Finale ×2',
+          title: 'Finale — Attrape le bâton',
+          description: 'Duel 1 contre 1 face à face ! Un stylo ou un tube en carton est placé au milieu. Mains derrière le dos : au signal « GO ! », le premier qui attrape le bâton remporte des POINTS DOUBLES !',
+          materials: ['1 stylo, feutre ou rouleau en carton', 'Une table ou un coussin au centre'],
+          timerMode: 'countdown',
+          defaultDuration: 30,
+          presets: [15, 30, 60],
+          doublePoints: true
+        }
+      ];
+
+      const CHARACTERS = [
+        // Jeux vidéo
+        { name: 'Mario', cat: 'Jeux vidéo' },
+        { name: 'Pikachu', cat: 'Jeux vidéo' },
+        { name: 'Steve (Minecraft)', cat: 'Jeux vidéo' },
+        { name: 'Sonic', cat: 'Jeux vidéo' },
+        { name: 'Link (Zelda)', cat: 'Jeux vidéo' },
+        { name: 'Kirby', cat: 'Jeux vidéo' },
+        { name: 'Luigi', cat: 'Jeux vidéo' },
+        { name: 'Bowser', cat: 'Jeux vidéo' },
+        { name: 'Creeper (Minecraft)', cat: 'Jeux vidéo' },
+        { name: 'Banane (Fortnite)', cat: 'Jeux vidéo' },
+        { name: 'Imposteur (Among Us)', cat: 'Jeux vidéo' },
+        { name: 'Freddy (FNAF)', cat: 'Jeux vidéo' },
+        { name: 'Yoshi', cat: 'Jeux vidéo' },
+        { name: 'Pac-Man', cat: 'Jeux vidéo' },
+        // Mangas & Animés
+        { name: 'Naruto', cat: 'Mangas' },
+        { name: 'Luffy (One Piece)', cat: 'Mangas' },
+        { name: 'Son Goku', cat: 'Mangas' },
+        { name: 'Tanjiro (Demon Slayer)', cat: 'Mangas' },
+        { name: 'Nezuko', cat: 'Mangas' },
+        { name: 'Gojo Satoru', cat: 'Mangas' },
+        { name: 'Deku (My Hero Academia)', cat: 'Mangas' },
+        { name: 'Anya Forger', cat: 'Mangas' },
+        { name: 'Zoro (One Piece)', cat: 'Mangas' },
+        { name: 'Chopper', cat: 'Mangas' },
+        { name: 'Vegeta', cat: 'Mangas' },
+        { name: 'Sacha (Pokémon)', cat: 'Mangas' },
+        { name: 'Totoro', cat: 'Mangas' },
+        // Films & Séries
+        { name: 'Spider-Man', cat: 'Films & Séries' },
+        { name: 'Harry Potter', cat: 'Films & Séries' },
+        { name: 'Mercredi Addams', cat: 'Films & Séries' },
+        { name: 'Shrek', cat: 'Films & Séries' },
+        { name: 'Elsa (La Reine des Neiges)', cat: 'Films & Séries' },
+        { name: 'Dark Vador', cat: 'Films & Séries' },
+        { name: 'Iron Man', cat: 'Films & Séries' },
+        { name: 'Grogu (Bébé Yoda)', cat: 'Films & Séries' },
+        { name: 'Stitch', cat: 'Films & Séries' },
+        { name: 'Jack Sparrow', cat: 'Films & Séries' },
+        { name: 'Minion (Kevin)', cat: 'Films & Séries' },
+        { name: 'Batman', cat: 'Films & Séries' },
+        { name: 'Eleven (Stranger Things)', cat: 'Films & Séries' },
+        { name: 'Bob l’Éponge', cat: 'Films & Séries' },
+        { name: 'Po (Kung Fu Panda)', cat: 'Films & Séries' },
+        // YouTubeurs & Créateurs
+        { name: 'Squeezie', cat: 'YouTubeurs' },
+        { name: 'Michou', cat: 'YouTubeurs' },
+        { name: 'Inoxtag', cat: 'YouTubeurs' },
+        { name: 'MrBeast', cat: 'YouTubeurs' },
+        { name: 'Amixem', cat: 'YouTubeurs' },
+        { name: 'Fuze III', cat: 'YouTubeurs' },
+        { name: 'McFly & Carlito', cat: 'YouTubeurs' },
+        { name: 'Joyca', cat: 'YouTubeurs' },
+        { name: 'Léna Situations', cat: 'YouTubeurs' },
+        { name: 'Mastu', cat: 'YouTubeurs' },
+        { name: 'Cyprien', cat: 'YouTubeurs' },
+        { name: 'Gotaga', cat: 'YouTubeurs' }
+      ];
+
+      const DRAWING_THEMES = [
+        'Un chat qui fait du skateboard 🛹',
+        'Un dinosaure avec un chapeau de fête 🦖',
+        'Une maison hantée avec un fantôme 👻',
+        'Un robot qui mange une part de pizza 🤖',
+        'Une licorne sur la Lune 🦄',
+        'Un bonhomme de neige à la plage ⛄',
+        'Une fusée spatiale qui décolle 🚀',
+        'Un pirate sur une île déserte 🏴‍☠️',
+        'Un chien super-héros avec une cape 🐶',
+        'Un burger géant à 5 étages 🍔',
+        'Un panda qui joue à la console 🎮',
+        'Un vélo avec des roues carrées 🚲',
+        'Un dragon qui souffle des cœurs 🐉',
+        'Un manchot qui fait du surf 🐧',
+        'Un château fort avec un pont-levis 🏰',
+        'Un alien qui promène son chien 👽',
+        'Un gâteau d’anniversaire géant 🎂',
+        'Une pieuvre qui jongle avec des balles 🐙',
+        'Un ninja caché derrière un arbre 🥷',
+        'Un soleil qui porte des lunettes de soleil 😎',
+        'Un requin qui joue de la guitare 🦈',
+        'Une voiture volante du futur 🚗',
+        'Un éléphant sur une trottinette 🐘',
+        'Une tortue de course avec un turbo 🐢',
+        'Un magicien qui sort un lapin de son chapeau 🎩',
+        'Un volcan en éruption de bonbons 🌋',
+        'Un singe qui fait de la boxe 🐵',
+        'Une sirène avec un casque audio 🧜‍♀️'
+      ];
+
+      const QUICK_GAGES = [
+        { emoji: '🗿', text: 'Faire la statue sans bouger ni rire pendant 30 secondes.' },
+        { emoji: '🤖', text: 'Parler avec une voix de robot jusqu’au prochain défi.' },
+        { emoji: '🏃', text: 'Faire 10 jumping jacks le plus vite possible !' },
+        { emoji: '🥤', text: 'Distribuer les verres (ou servir de l’eau) à tous les joueurs.' },
+        { emoji: '🦩', text: 'Tenir en équilibre sur un seul pied pendant 20 secondes.' },
+        { emoji: '🎤', text: 'Chanter le refrain d’une chanson connue en voix ultra aiguë.' },
+        { emoji: '🐒', text: 'Imiter un animal choisi par les autres joueurs pendant 15 secondes.' },
+        { emoji: '👏', text: 'Faire un compliment ultra exagéré au joueur placé à ta droite.' }
+      ];
+
+      const ALL_GAGES = [
+        ...QUICK_GAGES,
+        { emoji: '🦖', text: 'Marcher et parler avec des bras de T-Rex pendant les 2 prochaines minutes.' },
+        { emoji: '🐢', text: 'Tout faire au ralenti (parler et bouger) jusqu’au prochain tour.' },
+        { emoji: '🤪', text: 'Tenir la grimace la plus drôle possible pendant 10 secondes sans rire.' },
+        { emoji: '🕺', text: 'Inventer une mini-danse de la victoire de 10 secondes au milieu de la pièce.' },
+        { emoji: '🗣️', text: 'Dire « Oui Chef ! » à chaque fois que quelqu’un te parle pendant 3 minutes.' },
+        { emoji: '🎬', text: 'Faire le bruitage d’un film d’action (explosions, lasers) pendant 15 secondes.' },
+        { emoji: '🔄', text: 'Réciter l’alphabet à l’envers (ou essayer pendant 20 secondes !).' },
+        { emoji: '💪', text: 'Faire 5 squats ou 5 pompes contre le mur en comptant à voix haute.' },
+        { emoji: '👑', text: 'Applaudir et féliciter le 1er du classement comme une superstar.' },
+        { emoji: '🧼', text: 'Ranger le matériel utilisé pour le défi qui vient de se terminer.' }
+      ];
+
+      /* =========================================================
+         STATE MANAGEMENT
+      ========================================================= */
+      function createDefaultState() {
+        return {
+          activeTab: 'joueurs',
+          muted: false,
+          players: [
+            { id: 'p_1', name: 'Léa', emoji: PLAYER_PRESETS[0].emoji, color: PLAYER_PRESETS[0].color, score: 0 },
+            { id: 'p_2', name: 'Lucas', emoji: PLAYER_PRESETS[1].emoji, color: PLAYER_PRESETS[1].color, score: 0 },
+            { id: 'p_3', name: 'Chloé', emoji: PLAYER_PRESETS[2].emoji, color: PLAYER_PRESETS[2].color, score: 0 },
+            { id: 'p_4', name: 'Noah', emoji: PLAYER_PRESETS[3].emoji, color: PLAYER_PRESETS[3].color, score: 0 }
+          ],
+          wheel: {
+            noRepeat: true,
+            pickedIds: [],
+            lastWinnerId: null
+          },
+          activeChallengeIndex: 0,
+          completedChallenges: [],
+          charCategory: 'Tous',
+          currentCharacter: null,
+          characterHidden: false,
+          currentDrawingTheme: null,
+          blindTimerEnabled: true,
+          lastGage: null
+        };
+      }
+
+      function loadState() {
+        const def = createDefaultState();
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return def;
+          const parsed = JSON.parse(raw);
+          return {
+            ...def,
+            ...parsed,
+            players: Array.isArray(parsed.players) ? parsed.players : def.players,
+            wheel: { ...def.wheel, ...(parsed.wheel || {}) },
+            completedChallenges: Array.isArray(parsed.completedChallenges) ? parsed.completedChallenges : []
+          };
+        } catch {
+          return def;
+        }
+      }
+
+      let state = loadState();
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch {
+          // Ignore storage quota errors
+        }
+      }
+
+      /* =========================================================
+         WEB AUDIO API SOUND ENGINE
+      ========================================================= */
+      let audioCtx = null;
+
+      function ensureAudio() {
+        if (state.muted) return null;
+        try {
+          if (!audioCtx) {
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            if (!AudioContextClass) return null;
+            audioCtx = new AudioContextClass();
+          }
+          if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+          }
+          return audioCtx;
+        } catch {
+          return null;
+        }
+      }
+
+      function playTone(freq, duration, type = 'sine', volume = 0.14, delay = 0, endFreq = null) {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime + delay;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (endFreq !== null) {
+          osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+        }
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(volume, now + 0.008);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      }
+
+      const Sound = {
+        tick(speedFactor = 1) {
+          const pitch = 680 + Math.min(420, speedFactor * 260);
+          playTone(pitch, 0.045, 'triangle', 0.16, 0, pitch * 0.55);
+        },
+        click() {
+          playTone(520, 0.04, 'sine', 0.08, 0, 420);
+        },
+        point(delta) {
+          if (delta > 0) {
+            const base = delta === 1 ? 523.25 : delta === 2 ? 659.25 : 783.99;
+            playTone(base, 0.11, 'triangle', 0.16, 0);
+            playTone(base * 1.25, 0.16, 'triangle', 0.16, 0.07);
+          } else {
+            playTone(300, 0.14, 'sawtooth', 0.09, 0, 190);
+          }
+        },
+        victory() {
+          const notes = [523.25, 659.25, 783.99, 1046.5];
+          notes.forEach((n, idx) => {
+            playTone(n, idx === notes.length - 1 ? 0.38 : 0.13, 'triangle', 0.18, idx * 0.085);
+          });
+        },
+        countdownBeep(isFinal = false) {
+          if (isFinal) {
+            playTone(880, 0.18, 'square', 0.14, 0);
+            playTone(880, 0.18, 'square', 0.14, 0.22);
+            playTone(1174.66, 0.42, 'square', 0.16, 0.44);
+          } else {
+            playTone(740, 0.08, 'sine', 0.12, 0);
+          }
+        },
+        goHorn() {
+          playTone(587.33, 0.12, 'sawtooth', 0.15, 0);
+          playTone(880, 0.35, 'sawtooth', 0.18, 0.08);
+          playTone(1174.66, 0.4, 'triangle', 0.18, 0.08);
+        },
+        gageTick() {
+          playTone(460 + Math.random() * 240, 0.04, 'triangle', 0.1, 0);
+        },
+        gageReveal() {
+          playTone(392, 0.12, 'triangle', 0.16, 0);
+          playTone(523.25, 0.12, 'triangle', 0.16, 0.09);
+          playTone(659.25, 0.28, 'triangle', 0.18, 0.18);
+        }
+      };
+
+      /* =========================================================
+         UI HELPERS (TOAST, CONFETTI, MODAL)
+      ========================================================= */
+      function showToast(message, accent = 'cyan') {
+        const container = document.getElementById('toastContainer');
+        const colors = {
+          cyan: 'border-cyan-400/40 bg-slate-900/95 text-cyan-200',
+          emerald: 'border-emerald-400/40 bg-slate-900/95 text-emerald-200',
+          fuchsia: 'border-fuchsia-400/40 bg-slate-900/95 text-fuchsia-200',
+          amber: 'border-amber-400/40 bg-slate-900/95 text-amber-200',
+          rose: 'border-rose-400/40 bg-slate-900/95 text-rose-200'
+        };
+        const el = document.createElement('div');
+        el.className = `animate-pop rounded-2xl border px-4 py-2.5 text-center text-xs font-extrabold shadow-xl backdrop-blur-md ${colors[accent] || colors.cyan}`;
+        el.textContent = message;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.transition = 'opacity 250ms ease, transform 250ms ease';
+          el.style.opacity = '0';
+          el.style.transform = 'translateY(-6px)';
+          setTimeout(() => el.remove(), 260);
+        }, 2100);
+      }
+
+      function launchConfetti() {
+        const colors = ['#f43f5e', '#a855f7', '#06b6d4', '#22c55e', '#facc15', '#ec4899'];
+        const count = 34;
+        for (let i = 0; i < count; i++) {
+          const piece = document.createElement('div');
+          piece.className = 'confetti-piece';
+          piece.style.backgroundColor = colors[i % colors.length];
+          const startX = window.innerWidth * (0.15 + Math.random() * 0.7);
+          const startY = window.innerHeight * 0.35;
+          piece.style.left = `${startX}px`;
+          piece.style.top = `${startY}px`;
+          document.body.appendChild(piece);
+
+          const dx = (Math.random() - 0.5) * 260;
+          const dy = -120 - Math.random() * 160;
+          const fallY = 260 + Math.random() * 240;
+          const rot = (Math.random() - 0.5) * 720;
+          const duration = 900 + Math.random() * 600;
+
+          piece.animate([
+            { transform: 'translate(0, 0) rotate(0deg)', opacity: 1 },
+            { transform: `translate(${dx * 0.5}px, ${dy}px) rotate(${rot * 0.5}deg)`, opacity: 1, offset: 0.35 },
+            { transform: `translate(${dx}px, ${fallY}px) rotate(${rot}deg)`, opacity: 0 }
+          ], {
+            duration,
+            easing: 'cubic-bezier(0.22, 0.8, 0.36, 1)'
+          }).onfinish = () => piece.remove();
+        }
+      }
+
+      let modalCallback = null;
+      function openConfirmModal(title, message, onConfirm) {
+        document.getElementById('modalTitle').textContent = title;
+        document.getElementById('modalMessage').textContent = message;
+        modalCallback = onConfirm;
+        const modal = document.getElementById('confirmModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeConfirmModal() {
+        const modal = document.getElementById('confirmModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        modalCallback = null;
+      }
+
+      document.getElementById('modalCancel').addEventListener('click', () => {
+        Sound.click();
+        closeConfirmModal();
+      });
+      document.getElementById('modalConfirm').addEventListener('click', () => {
+        Sound.click();
+        const cb = modalCallback;
+        closeConfirmModal();
+        if (cb) cb();
+      });
+      document.getElementById('confirmModal').addEventListener('click', (e) => {
+        if (e.target.id === 'confirmModal') closeConfirmModal();
+      });
+
+      /* =========================================================
+         NAVIGATION & HEADER
+      ========================================================= */
+      function updateHeader() {
+        const count = state.players.length;
+        const ch = CHALLENGES[state.activeChallengeIndex] || CHALLENGES[0];
+        document.getElementById('headerSubtitle').textContent =
+          `${count} joueur${count > 1 ? 's' : ''} • Défi ${ch.number} : ${ch.shortTitle}`;
+        const btnMute = document.getElementById('btnMute');
+        btnMute.textContent = state.muted ? '🔇' : '🔊';
+        btnMute.classList.toggle('border-rose-500/50', state.muted);
+        btnMute.classList.toggle('text-rose-300', state.muted);
+      }
+
+      function switchTab(tabName) {
+        if (!['joueurs', 'roue', 'defis', 'scores'].includes(tabName)) tabName = 'joueurs';
+        state.activeTab = tabName;
+        saveState();
+
+        document.querySelectorAll('.tab-panel').forEach((panel) => {
+          panel.classList.toggle('active', panel.id === `tab-${tabName}`);
+        });
+
+        document.querySelectorAll('.nav-tab').forEach((btn) => {
+          const active = btn.dataset.tab === tabName;
+          btn.classList.toggle('bg-violet-500/20', active);
+          btn.classList.toggle('text-cyan-300', active);
+          btn.classList.toggle('text-slate-400', !active);
+          if (active) {
+            btn.style.backgroundColor = 'rgba(139, 92, 246, 0.2)';
+          } else {
+            btn.style.backgroundColor = 'transparent';
+          }
+        });
+
+        if (tabName !== 'defis') {
+          cancelFinaleSignal();
+        }
+        if (tabName === 'roue') {
+          renderWheelTab();
+          requestAnimationFrame(drawWheel);
+        } else if (tabName === 'defis') {
+          renderChallengesTab();
+        } else if (tabName === 'scores') {
+          renderScoresTab();
+        } else {
+          renderPlayersTab();
+        }
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      }
+
+      document.querySelectorAll('.nav-tab').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          Sound.click();
+          switchTab(btn.dataset.tab);
+        });
+      });
+
+      document.querySelectorAll('[data-goto]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          Sound.click();
+          switchTab(btn.dataset.goto);
+        });
+      });
+
+      document.getElementById('btnMute').addEventListener('click', () => {
+        state.muted = !state.muted;
+        saveState();
+        updateHeader();
+        if (!state.muted) {
+          Sound.click();
+          showToast('Son activé 🔊', 'emerald');
+        } else {
+          showToast('Son coupé 🔇', 'amber');
+        }
+      });
+
+      /* =========================================================
+         TAB 1 : JOUEURS
+      ========================================================= */
+      function getNextPreset() {
+        const usedColors = new Set(state.players.map((p) => p.color));
+        const unused = PLAYER_PRESETS.find((pr) => !usedColors.has(pr.color));
+        return unused || PLAYER_PRESETS[state.players.length % PLAYER_PRESETS.length];
+      }
+
+      function addPlayer(name) {
+        const trimmed = (name || '').trim() || `Joueur ${state.players.length + 1}`;
+        const preset = getNextPreset();
+        const player = {
+          id: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          name: trimmed,
+          emoji: preset.emoji,
+          color: preset.color,
+          score: 0
+        };
+        state.players.push(player);
+        saveState();
+        Sound.click();
+        renderPlayersTab();
+        updateHeader();
+        showToast(`${player.emoji} ${player.name} rejoint la partie !`, 'cyan');
+      }
+
+      function removePlayer(id) {
+        const player = state.players.find((p) => p.id === id);
+        state.players = state.players.filter((p) => p.id !== id);
+        state.wheel.pickedIds = state.wheel.pickedIds.filter((pid) => pid !== id);
+        if (state.wheel.lastWinnerId === id) state.wheel.lastWinnerId = null;
+        saveState();
+        Sound.click();
+        renderPlayersTab();
+        updateHeader();
+        if (player) showToast(`${player.name} retiré`, 'amber');
+      }
+
+      function cyclePlayerAvatar(id) {
+        const player = state.players.find((p) => p.id === id);
+        if (!player) return;
+        const idx = PLAYER_PRESETS.findIndex((pr) => pr.emoji === player.emoji && pr.color === player.color);
+        const next = PLAYER_PRESETS[(idx + 1) % PLAYER_PRESETS.length];
+        player.emoji = next.emoji;
+        player.color = next.color;
+        saveState();
+        Sound.click();
+        renderPlayersTab();
+      }
+
+      function renderPlayersTab() {
+        document.getElementById('playerCountBadge').textContent = state.players.length;
+        const list = document.getElementById('playersList');
+        list.innerHTML = '';
+
+        if (state.players.length === 0) {
+          list.innerHTML = `
+            <div class="card-elevated rounded-3xl p-8 text-center space-y-2">
+              <div class="text-4xl">🎈</div>
+              <p class="text-sm font-bold text-slate-300">Aucun joueur pour l'instant</p>
+              <p class="text-xs text-slate-400">Saisis un prénom ci-dessus ou clique sur « + »</p>
+            </div>
+          `;
+          return;
+        }
+
+        state.players.forEach((player, index) => {
+          const row = document.createElement('div');
+          row.className = 'card-elevated flex items-center gap-3 rounded-2xl p-2.5 transition';
+          row.innerHTML = `
+            <button type="button" data-action="avatar" aria-label="Changer l'avatar de ${escapeHtml(player.name)}"
+              class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-2xl shadow-md transition active:scale-90"
+              style="background:${player.color}28; border: 2px solid ${player.color};">
+              ${player.emoji}
+            </button>
+            <div class="min-w-0 flex-1">
+              <input type="text" maxlength="20" value="${escapeAttr(player.name)}"
+                aria-label="Prénom du joueur ${index + 1}"
+                class="w-full rounded-xl bg-transparent px-2 py-1.5 text-base font-bold text-white outline-none transition focus:bg-slate-950/80 focus:ring-2 focus:ring-cyan-400/40" />
+            </div>
+            <span class="shrink-0 rounded-xl bg-slate-950/80 px-2.5 py-1 text-xs font-extrabold text-slate-300 tabular-nums border border-slate-800">
+              ${player.score} pt${Math.abs(player.score) > 1 ? 's' : ''}
+            </span>
+            <button type="button" data-action="delete" aria-label="Supprimer ${escapeHtml(player.name)}"
+              class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-800 bg-slate-900 text-slate-400 transition active:scale-90 hover:border-rose-500/40 hover:text-rose-400">
+              ✕
+            </button>
+          `;
+
+          row.querySelector('[data-action="avatar"]').addEventListener('click', () => cyclePlayerAvatar(player.id));
+          row.querySelector('[data-action="delete"]').addEventListener('click', () => removePlayer(player.id));
+          const input = row.querySelector('input');
+          input.addEventListener('input', (e) => {
+            player.name = e.target.value;
+            saveState();
+          });
+          input.addEventListener('blur', (e) => {
+            const clean = e.target.value.trim();
+            if (!clean) {
+              player.name = `Joueur ${index + 1}`;
+              e.target.value = player.name;
+              saveState();
+            }
+          });
+
+          list.appendChild(row);
+        });
+      }
+
+      document.getElementById('addPlayerForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const input = document.getElementById('newPlayerInput');
+        addPlayer(input.value);
+        input.value = '';
+        input.focus();
+      });
+
+      document.getElementById('btnIncPlayer').addEventListener('click', () => {
+        addPlayer(`Joueur ${state.players.length + 1}`);
+      });
+
+      document.getElementById('btnDecPlayer').addEventListener('click', () => {
+        if (state.players.length === 0) return;
+        removePlayer(state.players[state.players.length - 1].id);
+      });
+
+      document.getElementById('btnResetScores').addEventListener('click', () => {
+        Sound.click();
+        openConfirmModal(
+          'Réinitialiser les scores ?',
+          'Tous les scores reviendront à 0 et le tour de la roue sera remis à zéro. Les prénoms des joueurs sont conservés.',
+          () => {
+            state.players.forEach((p) => { p.score = 0; });
+            state.wheel.pickedIds = [];
+            state.wheel.lastWinnerId = null;
+            state.completedChallenges = [];
+            saveState();
+            renderPlayersTab();
+            updateHeader();
+            showToast('Scores remis à zéro !', 'amber');
+          }
+        );
+      });
+
+      document.getElementById('btnResetAll').addEventListener('click', () => {
+        Sound.click();
+        openConfirmModal(
+          'Réinitialiser toute la partie ?',
+          'Les joueurs, scores, défis terminés et historique de la roue seront réinitialisés à neuf.',
+          () => {
+            stopTimer();
+            cancelFinaleSignal();
+            state = createDefaultState();
+            initTimerForChallenge(CHALLENGES[0]);
+            saveState();
+            updateHeader();
+            renderPlayersTab();
+            showToast('Nouvelle partie prête !', 'fuchsia');
+          }
+        );
+      });
+
+      /* =========================================================
+         TAB 2 : ROUE DE LA FORTUNE (HTML5 CANVAS)
+      ========================================================= */
+      let wheelAngle = 0;
+      let isWheelSpinning = false;
+      let wheelAnimFrame = null;
+
+      function getEligibleWheelPlayers() {
+        if (!state.wheel.noRepeat) return state.players;
+        const pickedSet = new Set(state.wheel.pickedIds);
+        const remaining = state.players.filter((p) => !pickedSet.has(p.id));
+        return remaining;
+      }
+
+      function renderWheelTab() {
+        // Toggle UI
+        const toggle = document.getElementById('toggleNoRepeat');
+        const knob = document.getElementById('toggleNoRepeatKnob');
+        toggle.setAttribute('aria-checked', String(state.wheel.noRepeat));
+        toggle.classList.toggle('bg-violet-600', state.wheel.noRepeat);
+        toggle.classList.toggle('bg-slate-700', !state.wheel.noRepeat);
+        knob.classList.toggle('translate-x-6', state.wheel.noRepeat);
+        knob.classList.toggle('translate-x-0', !state.wheel.noRepeat);
+
+        // Clean stale pickedIds
+        const validIds = new Set(state.players.map((p) => p.id));
+        state.wheel.pickedIds = state.wheel.pickedIds.filter((id) => validIds.has(id));
+
+        const eligible = getEligibleWheelPlayers();
+        const remainingText = document.getElementById('wheelRemainingText');
+        const btnResetRound = document.getElementById('btnResetRound');
+
+        if (!state.wheel.noRepeat) {
+          remainingText.textContent = `${state.players.length} joueur${state.players.length > 1 ? 's' : ''} sur la roue (tirage libre)`;
+          btnResetRound.classList.add('hidden');
+        } else {
+          if (state.players.length === 0) {
+            remainingText.textContent = 'Aucun joueur inscrit';
+            btnResetRound.classList.add('hidden');
+          } else if (eligible.length === 0) {
+            remainingText.textContent = 'Tout le monde est passé ! Le prochain lancer démarre un nouveau tour.';
+            btnResetRound.classList.remove('hidden');
+          } else {
+            remainingText.textContent = `${eligible.length} / ${state.players.length} restant${eligible.length > 1 ? 's' : ''} dans ce tour`;
+            btnResetRound.classList.toggle('hidden', state.wheel.pickedIds.length === 0);
+          }
+        }
+
+        const empty = document.getElementById('wheelEmptyState');
+        const wrapper = document.getElementById('wheelWrapper');
+        const spinBtn = document.getElementById('btnSpinWheel');
+
+        if (state.players.length === 0) {
+          empty.classList.remove('hidden');
+          wrapper.classList.add('hidden');
+          spinBtn.classList.add('hidden');
+        } else {
+          empty.classList.add('hidden');
+          wrapper.classList.remove('hidden');
+          spinBtn.classList.remove('hidden');
+          spinBtn.disabled = isWheelSpinning;
+          document.getElementById('btnSpinLabel').textContent = isWheelSpinning
+            ? 'La roue tourne...'
+            : (state.wheel.noRepeat && eligible.length === 0 ? 'Nouveau tour — Lancer !' : 'Lancer la roue !');
+        }
+
+        // Winner card
+        const winnerCard = document.getElementById('wheelWinnerCard');
+        const winner = state.players.find((p) => p.id === state.wheel.lastWinnerId);
+        if (winner) {
+          winnerCard.classList.remove('hidden');
+          winnerCard.style.borderColor = `${winner.color}99`;
+          const av = document.getElementById('winnerAvatar');
+          av.textContent = winner.emoji;
+          av.style.background = `${winner.color}30`;
+          av.style.border = `2px solid ${winner.color}`;
+          document.getElementById('winnerName').textContent = winner.name;
+          document.getElementById('winnerScore').textContent = `Score actuel : ${winner.score} pt${Math.abs(winner.score) > 1 ? 's' : ''}`;
+          const activeCh = CHALLENGES[state.activeChallengeIndex] || CHALLENGES[0];
+          document.getElementById('btnGoCurrentChallengeLabel').textContent = `Voir le défi #${activeCh.number} (${activeCh.shortTitle})`;
+        } else {
+          winnerCard.classList.add('hidden');
+        }
+
+        // Already picked strip
+        const pickedStrip = document.getElementById('pickedStripCard');
+        const pickedChips = document.getElementById('pickedChips');
+        if (state.wheel.noRepeat && state.wheel.pickedIds.length > 0) {
+          pickedStrip.classList.remove('hidden');
+          pickedChips.innerHTML = '';
+          state.wheel.pickedIds.forEach((pid) => {
+            const pl = state.players.find((p) => p.id === pid);
+            if (!pl) return;
+            const chip = document.createElement('span');
+            chip.className = 'inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-900/90 px-3 py-1 text-xs font-bold text-slate-300';
+            chip.innerHTML = `<span>${pl.emoji}</span><span>${escapeHtml(pl.name)}</span><span class="text-emerald-400">✓</span>`;
+            pickedChips.appendChild(chip);
+          });
+        } else {
+          pickedStrip.classList.add('hidden');
+        }
+
+        drawWheel();
+      }
+
+      function getWheelDrawPlayers() {
+        const eligible = getEligibleWheelPlayers();
+        return eligible.length > 0 ? eligible : state.players;
+      }
+
+      function drawWheel() {
+        const canvas = document.getElementById('wheelCanvas');
+        if (!canvas) return;
+        const rect = canvas.getBoundingClientRect();
+        if (rect.width === 0) return;
+
+        const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+        const size = Math.round(rect.width);
+        if (canvas.width !== Math.round(size * dpr) || canvas.height !== Math.round(size * dpr)) {
+          canvas.width = Math.round(size * dpr);
+          canvas.height = Math.round(size * dpr);
+        }
+
+        const ctx = canvas.getContext('2d');
+        ctx.save();
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, size, size);
+
+        const cx = size / 2;
+        const cy = size / 2;
+        const radius = size / 2 - 6;
+        const players = getWheelDrawPlayers();
+
+        if (players.length === 0) {
+          ctx.restore();
+          return;
+        }
+
+        // Outer neon rim
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius + 3, 0, Math.PI * 2);
+        ctx.fillStyle = '#0f172a';
+        ctx.fill();
+
+        const n = players.length;
+        const sliceAngle = (Math.PI * 2) / n;
+
+        players.forEach((player, i) => {
+          const start = wheelAngle + i * sliceAngle;
+          const end = start + sliceAngle;
+
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.arc(cx, cy, radius, start, end);
+          ctx.closePath();
+
+          // Vibrant gradient per slice
+          const mid = start + sliceAngle / 2;
+          const grad = ctx.createRadialGradient(cx, cy, radius * 0.15, cx, cy, radius);
+          grad.addColorStop(0, shadeColor(player.color, -18));
+          grad.addColorStop(1, player.color);
+          ctx.fillStyle = grad;
+          ctx.fill();
+
+          if (n > 1) {
+            ctx.lineWidth = 2.5;
+            ctx.strokeStyle = 'rgba(2, 6, 23, 0.72)';
+            ctx.stroke();
+          } else {
+            // Decorative dashed spokes when only 1 player remains so rotation is visible
+            ctx.save();
+            ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+            ctx.lineWidth = 2;
+            for (let k = 0; k < 6; k++) {
+              const a = wheelAngle + (k * Math.PI) / 3;
+              ctx.beginPath();
+              ctx.moveTo(cx, cy);
+              ctx.lineTo(cx + Math.cos(a) * radius, cy + Math.sin(a) * radius);
+              ctx.stroke();
+            }
+            ctx.restore();
+          }
+
+          // Label + Emoji
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(mid);
+          ctx.textAlign = 'right';
+          ctx.textBaseline = 'middle';
+
+          const maxChars = n > 8 ? 9 : 13;
+          const label = player.name.length > maxChars ? player.name.slice(0, maxChars - 1) + '…' : player.name;
+          const fontSize = n <= 4 ? 17 : n <= 7 ? 15 : 13;
+
+          ctx.shadowColor = 'rgba(2, 6, 23, 0.85)';
+          ctx.shadowBlur = 5;
+          ctx.fillStyle = '#ffffff';
+          ctx.font = `800 ${fontSize}px ui-sans-serif, system-ui, sans-serif`;
+          ctx.fillText(`${label} ${player.emoji}`, radius - 14, 0);
+          ctx.restore();
+        });
+
+        // Outer decorative studs
+        const studCount = Math.max(12, n * 2);
+        for (let s = 0; s < studCount; s++) {
+          const a = wheelAngle + (s * Math.PI * 2) / studCount;
+          const sx = cx + Math.cos(a) * (radius - 3);
+          const sy = cy + Math.sin(a) * (radius - 3);
+          ctx.beginPath();
+          ctx.arc(sx, sy, 2.6, 0, Math.PI * 2);
+          ctx.fillStyle = s % 2 === 0 ? 'rgba(255,255,255,0.9)' : 'rgba(250,204,21,0.9)';
+          ctx.fill();
+        }
+
+        // Crisp outer ring border
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      function shadeColor(hex, percent) {
+        const num = parseInt(hex.replace('#', ''), 16);
+        const r = Math.min(255, Math.max(0, (num >> 16) + percent));
+        const g = Math.min(255, Math.max(0, ((num >> 8) & 0x00ff) + percent));
+        const b = Math.min(255, Math.max(0, (num & 0x0000ff) + percent));
+        return `rgb(${r}, ${g}, ${b})`;
+      }
+
+      function getSliceIndexAtPointer(angle, n) {
+        const pointerAngle = 1.5 * Math.PI; // 12 o'clock
+        const twoPi = Math.PI * 2;
+        const relative = (((pointerAngle - angle) % twoPi) + twoPi) % twoPi;
+        const sliceAngle = twoPi / n;
+        return Math.floor(relative / sliceAngle) % n;
+      }
+
+      function triggerPointerTick() {
+        const pointer = document.getElementById('wheelPointer');
+        pointer.classList.remove('pointer-tick');
+        void pointer.offsetWidth;
+        pointer.classList.add('pointer-tick');
+      }
+
+      function spinWheel() {
+        if (isWheelSpinning || state.players.length === 0) return;
+
+        // If noRepeat and everyone was already picked, automatically start a fresh round!
+        if (state.wheel.noRepeat && getEligibleWheelPlayers().length === 0) {
+          state.wheel.pickedIds = [];
+          saveState();
+          showToast('Nouveau tour ! Tout le monde revient dans la roue 🎡', 'fuchsia');
+        }
+
+        const players = getWheelDrawPlayers();
+        const n = players.length;
+        if (n === 0) return;
+
+        ensureAudio();
+        isWheelSpinning = true;
+        renderWheelTab();
+
+        const targetIndex = Math.floor(Math.random() * n);
+        const twoPi = Math.PI * 2;
+        const sliceAngle = twoPi / n;
+
+        // Land comfortably inside the target slice (20%..80% offset)
+        const pointerAngle = 1.5 * Math.PI;
+        const innerOffset = (0.2 + Math.random() * 0.6) * sliceAngle;
+        const desiredNormalizedAngle = (((pointerAngle - (targetIndex * sliceAngle + innerOffset)) % twoPi) + twoPi) % twoPi;
+
+        const currentNormalized = ((wheelAngle % twoPi) + twoPi) % twoPi;
+        let deltaToTarget = desiredNormalizedAngle - currentNormalized;
+        if (deltaToTarget <= 0) deltaToTarget += twoPi;
+
+        const fullSpins = (5 + Math.floor(Math.random() * 4)) * twoPi;
+        const startAngle = wheelAngle;
+        const totalRotation = fullSpins + deltaToTarget;
+        const duration = 4300 + Math.random() * 900;
+        const startTime = performance.now();
+
+        let lastTickSegment = n > 1
+          ? getSliceIndexAtPointer(startAngle, n)
+          : Math.floor((startAngle / (Math.PI / 3)));
+
+        function step(now) {
+          const elapsed = now - startTime;
+          const t = Math.min(1, elapsed / duration);
+          // Smooth realistic quartic ease-out deceleration
+          const ease = 1 - Math.pow(1 - t, 4);
+          wheelAngle = startAngle + totalRotation * ease;
+
+          const speedFactor = 4 * Math.pow(1 - t, 3);
+          const seg = n > 1
+            ? getSliceIndexAtPointer(wheelAngle, n)
+            : Math.floor(wheelAngle / (Math.PI / 3));
+
+          if (seg !== lastTickSegment) {
+            lastTickSegment = seg;
+            Sound.tick(speedFactor);
+            triggerPointerTick();
+          }
+
+          drawWheel();
+
+          if (t < 1) {
+            wheelAnimFrame = requestAnimationFrame(step);
+          } else {
+            wheelAngle = wheelAngle % twoPi;
+            isWheelSpinning = false;
+            const actualIndex = getSliceIndexAtPointer(wheelAngle, n);
+            const winner = players[actualIndex] || players[0];
+
+            state.wheel.lastWinnerId = winner.id;
+            if (state.wheel.noRepeat && !state.wheel.pickedIds.includes(winner.id)) {
+              state.wheel.pickedIds.push(winner.id);
+            }
+            saveState();
+            Sound.victory();
+            launchConfetti();
+            renderWheelTab();
+            showToast(`🎉 C'est au tour de ${winner.name} !`, 'fuchsia');
+          }
+        }
+
+        wheelAnimFrame = requestAnimationFrame(step);
+      }
+
+      document.getElementById('btnSpinWheel').addEventListener('click', spinWheel);
+      document.getElementById('btnWheelHub').addEventListener('click', spinWheel);
+
+      document.getElementById('toggleNoRepeat').addEventListener('click', () => {
+        if (isWheelSpinning) return;
+        state.wheel.noRepeat = !state.wheel.noRepeat;
+        saveState();
+        Sound.click();
+        renderWheelTab();
+      });
+
+      document.getElementById('btnResetRound').addEventListener('click', () => {
+        if (isWheelSpinning) return;
+        state.wheel.pickedIds = [];
+        saveState();
+        Sound.click();
+        renderWheelTab();
+        showToast('Tour de roue réinitialisé !', 'cyan');
+      });
+
+      document.querySelectorAll('[data-winner-pts]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const pts = Number(btn.dataset.winnerPts);
+          const winner = state.players.find((p) => p.id === state.wheel.lastWinnerId);
+          if (!winner) return;
+          adjustPlayerScore(winner.id, pts);
+          renderWheelTab();
+        });
+      });
+
+      document.getElementById('btnGoCurrentChallenge').addEventListener('click', () => {
+        Sound.click();
+        switchTab('defis');
+      });
+
+      window.addEventListener('resize', () => {
+        if (state.activeTab === 'roue') drawWheel();
+      });
+
+      /* =========================================================
+         TAB 3 : DÉFIS + CHRONOMÈTRE + GÉNÉRATEURS
+      ========================================================= */
+      let timerState = {
+        mode: 'countdown', // 'countdown' | 'stopwatch'
+        targetSeconds: 60,
+        remainingMs: 60000,
+        elapsedMs: 0,
+        running: false,
+        intervalId: null,
+        lastTickTs: 0,
+        lastCountdownSec: null
+      };
+
+      let finaleTimeoutId = null;
+      let finaleState = 'idle'; // 'idle' | 'waiting' | 'go'
+
+      function cancelFinaleSignal() {
+        if (finaleTimeoutId) {
+          clearTimeout(finaleTimeoutId);
+          finaleTimeoutId = null;
+        }
+        finaleState = 'idle';
+        const box = document.getElementById('finaleSignalBox');
+        if (!box) return;
+        box.className = 'rounded-2xl border border-slate-800 bg-slate-950/90 p-5 text-center transition-all';
+        document.getElementById('finaleSignalText').textContent = 'Prêts pour le duel ?';
+        document.getElementById('finaleSignalText').className = 'text-xl font-black text-slate-200';
+        document.getElementById('finaleSignalSub').textContent = 'Mains derrière le dos, stylo au milieu !';
+        document.getElementById('btnFinaleGoLabel').textContent = 'Lancer le signal « GO ! » surprise';
+      }
+
+      function initTimerForChallenge(ch) {
+        stopTimer();
+        timerState.mode = ch.timerMode;
+        timerState.targetSeconds = ch.defaultDuration;
+        timerState.remainingMs = ch.defaultDuration * 1000;
+        timerState.elapsedMs = 0;
+        timerState.lastCountdownSec = null;
+        renderTimerUI();
+      }
+
+      function stopTimer() {
+        timerState.running = false;
+        if (timerState.intervalId) {
+          clearInterval(timerState.intervalId);
+          timerState.intervalId = null;
+        }
+      }
+
+      function formatCountdown(ms) {
+        const clamped = Math.max(0, ms);
+        const totalSec = Math.ceil(clamped / 1000);
+        const mins = Math.floor(totalSec / 60);
+        const secs = totalSec % 60;
+        return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+      }
+
+      function formatStopwatch(ms) {
+        const secs = Math.floor(ms / 1000);
+        const hundredths = Math.floor((ms % 1000) / 10);
+        return `${String(secs).padStart(2, '0')}.${String(hundredths).padStart(2, '0')}s`;
+      }
+
+      function renderTimerUI() {
+        const ch = CHALLENGES[state.activeChallengeIndex] || CHALLENGES[0];
+        const display = document.getElementById('timerDisplay');
+        const sub = document.getElementById('timerSubText');
+        const startBtn = document.getElementById('btnTimerStart');
+        const startLabel = document.getElementById('btnTimerStartLabel');
+        const label = document.getElementById('timerLabel');
+        const blindRow = document.getElementById('blindTimerRow');
+
+        if (timerState.mode === 'stopwatch') {
+          label.textContent = `⏱️ Chrono cible : ${timerState.targetSeconds}s`;
+          blindRow.classList.remove('hidden');
+          const bt = document.getElementById('toggleBlindTimer');
+          const bk = document.getElementById('toggleBlindTimerKnob');
+          bt.setAttribute('aria-checked', String(state.blindTimerEnabled));
+          bt.classList.toggle('bg-violet-600', state.blindTimerEnabled);
+          bt.classList.toggle('bg-slate-700', !state.blindTimerEnabled);
+          bk.classList.toggle('translate-x-5', state.blindTimerEnabled);
+          bk.classList.toggle('translate-x-0', !state.blindTimerEnabled);
+
+          if (timerState.running && state.blindTimerEnabled && timerState.elapsedMs >= 2000) {
+            display.textContent = '??.??s';
+            display.className = 'font-mono text-5xl font-black tracking-tight text-violet-400 tabular-nums';
+            sub.textContent = `Chut ! Clique sur Pause quand tu penses être à ${timerState.targetSeconds}s`;
+          } else {
+            display.textContent = formatStopwatch(timerState.elapsedMs);
+            display.className = 'font-mono text-5xl font-black tracking-tight text-white tabular-nums';
+            if (!timerState.running && timerState.elapsedMs > 0) {
+              const diff = (timerState.elapsedMs / 1000) - timerState.targetSeconds;
+              const absDiff = Math.abs(diff);
+              const sign = diff >= 0 ? '+' : '−';
+              let verdict = 'Bien joué !';
+              if (absDiff <= 0.25) verdict = '🔥 INCROYABLE PRÉCISION !';
+              else if (absDiff <= 0.75) verdict = '🎯 Super proche !';
+              else if (absDiff <= 1.5) verdict = '👏 Pas mal du tout !';
+              sub.textContent = `Écart : ${sign}${absDiff.toFixed(2)}s — ${verdict}`;
+            } else {
+              sub.textContent = `Cible : ${timerState.targetSeconds}.00s (fermez les yeux !)`;
+            }
+          }
+        } else {
+          label.textContent = '⏱️ Chronomètre intégré';
+          blindRow.classList.add('hidden');
+          display.textContent = formatCountdown(timerState.remainingMs);
+          if (timerState.remainingMs === 0) {
+            display.className = 'font-mono text-5xl font-black tracking-tight text-rose-400 tabular-nums';
+            sub.textContent = '⏰ Temps écoulé !';
+          } else if (timerState.running && timerState.remainingMs <= 5000) {
+            display.className = 'font-mono text-5xl font-black tracking-tight text-amber-400 tabular-nums';
+            sub.textContent = 'Dernières secondes !';
+          } else {
+            display.className = 'font-mono text-5xl font-black tracking-tight text-white tabular-nums';
+            sub.textContent = timerState.running ? 'En cours...' : `Durée : ${timerState.targetSeconds}s`;
+          }
+        }
+
+        if (timerState.running) {
+          startBtn.className = 'col-span-2 flex h-14 items-center justify-center gap-2 rounded-2xl bg-amber-400 py-3 text-base font-extrabold text-slate-950 shadow-lg shadow-amber-400/25 transition active:scale-95';
+          startBtn.querySelector('span').textContent = '⏸';
+          startLabel.textContent = timerState.mode === 'stopwatch' ? 'Stop / Révéler' : 'Pause';
+        } else {
+          startBtn.className = 'col-span-2 flex h-14 items-center justify-center gap-2 rounded-2xl bg-emerald-500 py-3 text-base font-extrabold text-slate-950 shadow-lg shadow-emerald-500/25 transition active:scale-95';
+          startBtn.querySelector('span').textContent = '▶';
+          const isMidway = timerState.mode === 'countdown'
+            ? (timerState.remainingMs > 0 && timerState.remainingMs < timerState.targetSeconds * 1000)
+            : (timerState.elapsedMs > 0);
+          startLabel.textContent = isMidway ? 'Reprendre' : 'Démarrer';
+        }
+
+        // Render presets
+        const presetsEl = document.getElementById('timerPresets');
+        presetsEl.innerHTML = '';
+        ch.presets.forEach((sec) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          const selected = timerState.targetSeconds === sec;
+          btn.className = `rounded-xl px-2.5 py-1 text-xs font-extrabold transition active:scale-95 ${
+            selected
+              ? 'bg-cyan-500/25 text-cyan-300 border border-cyan-400/50'
+              : 'bg-slate-800/90 text-slate-400 border border-slate-700/80 hover:text-white'
+          }`;
+          btn.textContent = timerState.mode === 'stopwatch' ? `Cible ${sec}s` : `${sec}s`;
+          btn.addEventListener('click', () => {
+            Sound.click();
+            stopTimer();
+            timerState.targetSeconds = sec;
+            timerState.remainingMs = sec * 1000;
+            timerState.elapsedMs = 0;
+            timerState.lastCountdownSec = null;
+            renderTimerUI();
+          });
+          presetsEl.appendChild(btn);
+        });
+      }
+
+      function toggleTimer() {
+        ensureAudio();
+        if (timerState.running) {
+          stopTimer();
+          Sound.click();
+          if (timerState.mode === 'stopwatch') {
+            const diff = Math.abs((timerState.elapsedMs / 1000) - timerState.targetSeconds);
+            if (diff <= 0.5) Sound.victory();
+          }
+          renderTimerUI();
+          return;
+        }
+
+        if (timerState.mode === 'countdown' && timerState.remainingMs <= 0) {
+          timerState.remainingMs = timerState.targetSeconds * 1000;
+        }
+
+        timerState.running = true;
+        timerState.lastTickTs = performance.now();
+        Sound.click();
+        renderTimerUI();
+
+        timerState.intervalId = setInterval(() => {
+          const now = performance.now();
+          const dt = now - timerState.lastTickTs;
+          timerState.lastTickTs = now;
+
+          if (timerState.mode === 'countdown') {
+            timerState.remainingMs = Math.max(0, timerState.remainingMs - dt);
+            const secLeft = Math.ceil(timerState.remainingMs / 1000);
+            if (secLeft <= 3 && secLeft > 0 && secLeft !== timerState.lastCountdownSec) {
+              timerState.lastCountdownSec = secLeft;
+              Sound.countdownBeep(false);
+            }
+            if (timerState.remainingMs <= 0) {
+              stopTimer();
+              Sound.countdownBeep(true);
+              showToast('⏰ Temps écoulé !', 'rose');
+            }
+          } else {
+            timerState.elapsedMs += dt;
+          }
+          renderTimerUI();
+        }, 40);
+      }
+
+      document.getElementById('btnTimerStart').addEventListener('click', toggleTimer);
+      document.getElementById('btnTimerReset').addEventListener('click', () => {
+        Sound.click();
+        stopTimer();
+        timerState.remainingMs = timerState.targetSeconds * 1000;
+        timerState.elapsedMs = 0;
+        timerState.lastCountdownSec = null;
+        renderTimerUI();
+      });
+
+      document.getElementById('toggleBlindTimer').addEventListener('click', () => {
+        state.blindTimerEnabled = !state.blindTimerEnabled;
+        saveState();
+        Sound.click();
+        renderTimerUI();
+      });
+
+      // Challenge 2 Character Generator
+      const CHAR_CATEGORIES = ['Tous', 'Jeux vidéo', 'Mangas', 'Films & Séries', 'YouTubeurs'];
+
+      function renderCharacterGenerator() {
+        const pills = document.getElementById('charCategoryPills');
+        pills.innerHTML = '';
+        CHAR_CATEGORIES.forEach((cat) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          const active = state.charCategory === cat;
+          btn.className = `shrink-0 rounded-xl px-3 py-1.5 text-xs font-bold transition active:scale-95 ${
+            active
+              ? 'bg-fuchsia-500 text-white shadow'
+              : 'bg-slate-900/90 text-slate-400 border border-slate-800 hover:text-white'
+          }`;
+          btn.textContent = cat;
+          btn.addEventListener('click', () => {
+            Sound.click();
+            state.charCategory = cat;
+            saveState();
+            renderCharacterGenerator();
+          });
+          pills.appendChild(btn);
+        });
+
+        const tag = document.getElementById('charCategoryTag');
+        const disp = document.getElementById('charDisplay');
+        const hideBtn = document.getElementById('btnToggleHideChar');
+        hideBtn.textContent = state.characterHidden ? '👁️ Révéler' : '🙈 Masquer';
+
+        if (!state.currentCharacter) {
+          tag.textContent = state.charCategory === 'Tous' ? 'Toutes catégories' : state.charCategory;
+          disp.textContent = 'Clique pour tirer !';
+        } else if (state.characterHidden) {
+          tag.textContent = 'Personnage masqué';
+          disp.textContent = '• • • • • •';
+        } else {
+          tag.textContent = state.currentCharacter.cat;
+          disp.textContent = state.currentCharacter.name;
+        }
+      }
+
+      document.getElementById('btnGenerateChar').addEventListener('click', () => {
+        const pool = state.charCategory === 'Tous'
+          ? CHARACTERS
+          : CHARACTERS.filter((c) => c.cat === state.charCategory);
+        let choice = pool[Math.floor(Math.random() * pool.length)];
+        if (pool.length > 1 && state.currentCharacter && choice.name === state.currentCharacter.name) {
+          choice = pool[(pool.indexOf(choice) + 1) % pool.length];
+        }
+        state.currentCharacter = choice;
+        state.characterHidden = false;
+        saveState();
+        Sound.gageReveal();
+        renderCharacterGenerator();
+      });
+
+      document.getElementById('btnToggleHideChar').addEventListener('click', () => {
+        state.characterHidden = !state.characterHidden;
+        saveState();
+        Sound.click();
+        renderCharacterGenerator();
+      });
+
+      // Challenge 4 Drawing Generator
+      function renderDrawingGenerator() {
+        document.getElementById('drawingDisplay').textContent =
+          state.currentDrawingTheme || 'Clique pour un thème !';
+      }
+
+      document.getElementById('btnGenerateDrawing').addEventListener('click', () => {
+        let theme = DRAWING_THEMES[Math.floor(Math.random() * DRAWING_THEMES.length)];
+        if (DRAWING_THEMES.length > 1 && theme === state.currentDrawingTheme) {
+          theme = DRAWING_THEMES[(DRAWING_THEMES.indexOf(theme) + 1) % DRAWING_THEMES.length];
+        }
+        state.currentDrawingTheme = theme;
+        saveState();
+        Sound.gageReveal();
+        renderDrawingGenerator();
+      });
+
+      // Challenge 7 Finale Random GO Signal
+      document.getElementById('btnFinaleGo').addEventListener('click', () => {
+        ensureAudio();
+        if (finaleState === 'waiting') {
+          cancelFinaleSignal();
+          Sound.click();
+          return;
+        }
+        cancelFinaleSignal();
+        finaleState = 'waiting';
+        Sound.click();
+
+        const box = document.getElementById('finaleSignalBox');
+        box.className = 'rounded-2xl border-2 border-amber-400/70 bg-amber-500/15 p-5 text-center transition-all';
+        document.getElementById('finaleSignalText').textContent = '🤫 À vos marques... Prêts...';
+        document.getElementById('finaleSignalText').className = 'text-xl font-black text-amber-300';
+        document.getElementById('finaleSignalSub').textContent = 'Ne bougez pas avant le signal !';
+        document.getElementById('btnFinaleGoLabel').textContent = 'Annuler';
+
+        const delayMs = 2000 + Math.random() * 3500;
+        finaleTimeoutId = setTimeout(() => {
+          finaleTimeoutId = null;
+          finaleState = 'go';
+          Sound.goHorn();
+          box.className = 'go-flash rounded-2xl border-2 border-emerald-400 bg-emerald-500/25 p-5 text-center transition-all';
+          document.getElementById('finaleSignalText').textContent = '⚡ GO ! ATTRAPEZ ! ⚡';
+          document.getElementById('finaleSignalText').className = 'text-2xl font-black text-emerald-300';
+          document.getElementById('finaleSignalSub').textContent = 'Le plus rapide marque POINTS DOUBLES !';
+          document.getElementById('btnFinaleGoLabel').textContent = 'Relancer un duel';
+        }, delayMs);
+      });
+
+      // Quick Gages inside Défis tab
+      function renderQuickGages() {
+        const list = document.getElementById('quickGagesList');
+        list.innerHTML = '';
+        QUICK_GAGES.forEach((gage) => {
+          const item = document.createElement('div');
+          item.className = 'flex items-center gap-3 rounded-2xl border border-slate-800/90 bg-slate-950/60 px-3.5 py-2.5 text-xs font-medium text-slate-200';
+          item.innerHTML = `
+            <span class="text-xl shrink-0">${gage.emoji}</span>
+            <span class="leading-snug">${escapeHtml(gage.text)}</span>
+          `;
+          list.appendChild(item);
+        });
+      }
+
+      document.getElementById('btnQuickGage').addEventListener('click', () => {
+        const g = QUICK_GAGES[Math.floor(Math.random() * QUICK_GAGES.length)];
+        const box = document.getElementById('quickGageHighlight');
+        box.classList.remove('hidden');
+        box.innerHTML = `<span class="mr-2 text-lg">${g.emoji}</span>${escapeHtml(g.text)}`;
+        Sound.gageReveal();
+      });
+
+      function selectChallenge(index) {
+        const clamped = ((index % CHALLENGES.length) + CHALLENGES.length) % CHALLENGES.length;
+        state.activeChallengeIndex = clamped;
+        saveState();
+        cancelFinaleSignal();
+        initTimerForChallenge(CHALLENGES[clamped]);
+        updateHeader();
+        renderChallengesTab(false);
+      }
+
+      function renderChallengesTab(syncTimerIfIdle = true) {
+        const ch = CHALLENGES[state.activeChallengeIndex] || CHALLENGES[0];
+        const doneSet = new Set(state.completedChallenges);
+
+        document.getElementById('challengesProgress').textContent = `${doneSet.size} / ${CHALLENGES.length} terminées`;
+
+        // Pills strip
+        const pillsEl = document.getElementById('challengePills');
+        pillsEl.innerHTML = '';
+        CHALLENGES.forEach((item, idx) => {
+          const active = idx === state.activeChallengeIndex;
+          const isDone = doneSet.has(item.id);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `relative flex shrink-0 items-center gap-1.5 rounded-2xl px-3.5 py-2.5 text-xs font-extrabold transition active:scale-95 ${
+            active
+              ? 'bg-gradient-to-r from-fuchsia-600 to-violet-600 text-white shadow-lg shadow-violet-600/30'
+              : 'border border-slate-800 bg-slate-900/90 text-slate-300 hover:border-slate-700'
+          }`;
+          btn.innerHTML = `
+            <span>${item.icon}</span>
+            <span>${item.number}. ${escapeHtml(item.shortTitle)}</span>
+            ${isDone ? '<span class="ml-0.5 text-emerald-300">✓</span>' : ''}
+          `;
+          btn.addEventListener('click', () => {
+            Sound.click();
+            selectChallenge(idx);
+          });
+          pillsEl.appendChild(btn);
+          if (active) {
+            setTimeout(() => btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }), 20);
+          }
+        });
+
+        // Active challenge card details
+        document.getElementById('chIcon').textContent = ch.icon;
+        document.getElementById('chBadge').textContent = `Défi ${ch.number} / ${CHALLENGES.length}`;
+        document.getElementById('chDoubleBadge').classList.toggle('hidden', !ch.doublePoints);
+        document.getElementById('chTitle').textContent = ch.title;
+        document.getElementById('chDesc').textContent = ch.description;
+
+        const isDone = doneSet.has(ch.id);
+        const doneBtn = document.getElementById('btnToggleDone');
+        doneBtn.textContent = isDone ? 'Terminé ✓' : 'Marquer fait';
+        doneBtn.className = isDone
+          ? 'shrink-0 rounded-2xl border border-emerald-400/50 bg-emerald-500/20 px-3 py-2 text-xs font-extrabold text-emerald-300 transition active:scale-95'
+          : 'shrink-0 rounded-2xl border border-slate-700 bg-slate-800/90 px-3 py-2 text-xs font-extrabold text-slate-300 transition active:scale-95 hover:text-white';
+
+        // Materials
+        const matEl = document.getElementById('chMaterials');
+        matEl.innerHTML = '';
+        ch.materials.forEach((m) => {
+          const span = document.createElement('span');
+          span.className = 'rounded-xl border border-slate-700/80 bg-slate-900 px-2.5 py-1 text-xs font-semibold text-slate-200';
+          span.textContent = m;
+          matEl.appendChild(span);
+        });
+
+        // Special modules visibility
+        document.getElementById('moduleCharacterGen').classList.toggle('hidden', ch.id !== 'quisuisje');
+        document.getElementById('moduleDrawingGen').classList.toggle('hidden', ch.id !== 'dessin');
+        document.getElementById('moduleFinaleGo').classList.toggle('hidden', ch.id !== 'finale');
+
+        if (ch.id === 'quisuisje') renderCharacterGenerator();
+        if (ch.id === 'dessin') renderDrawingGenerator();
+
+        if (syncTimerIfIdle && !timerState.running && timerState.mode !== ch.timerMode) {
+          initTimerForChallenge(ch);
+        } else {
+          renderTimerUI();
+        }
+
+        renderQuickGages();
+      }
+
+      document.getElementById('btnToggleDone').addEventListener('click', () => {
+        const ch = CHALLENGES[state.activeChallengeIndex];
+        const idx = state.completedChallenges.indexOf(ch.id);
+        if (idx >= 0) {
+          state.completedChallenges.splice(idx, 1);
+          Sound.click();
+        } else {
+          state.completedChallenges.push(ch.id);
+          Sound.point(2);
+          showToast(`${ch.icon} Défi ${ch.number} validé !`, 'emerald');
+        }
+        saveState();
+        renderChallengesTab(false);
+      });
+
+      document.getElementById('btnPrevChallenge').addEventListener('click', () => {
+        Sound.click();
+        selectChallenge(state.activeChallengeIndex - 1);
+      });
+
+      document.getElementById('btnNextChallenge').addEventListener('click', () => {
+        Sound.click();
+        selectChallenge(state.activeChallengeIndex + 1);
+      });
+
+      /* =========================================================
+         TAB 4 : SCORES & GAGES
+      ========================================================= */
+      function adjustPlayerScore(playerId, delta) {
+        const player = state.players.find((p) => p.id === playerId);
+        if (!player) return;
+        player.score = Math.max(-99, player.score + delta);
+        saveState();
+        Sound.point(delta);
+        const sign = delta > 0 ? '+' : '';
+        showToast(`${player.emoji} ${player.name} : ${sign}${delta} pt${Math.abs(delta) > 1 ? 's' : ''}`, delta > 0 ? 'emerald' : 'rose');
+        if (state.activeTab === 'scores') renderScoresTab();
+      }
+
+      function renderScoresTab() {
+        const sorted = [...state.players].sort((a, b) => b.score - a.score);
+
+        // Finale double points hint
+        const activeCh = CHALLENGES[state.activeChallengeIndex];
+        document.getElementById('doublePointsHint').classList.toggle('hidden', !activeCh || !activeCh.doublePoints);
+
+        // Podium
+        const podium = document.getElementById('podiumContainer');
+        const leaderNote = document.getElementById('podiumLeaderNote');
+        podium.innerHTML = '';
+
+        if (sorted.length === 0) {
+          leaderNote.textContent = '';
+          podium.innerHTML = `
+            <div class="py-6 text-center space-y-2">
+              <div class="text-4xl">🏆</div>
+              <p class="text-sm font-semibold text-slate-400">Ajoute des joueurs pour afficher le podium</p>
+            </div>
+          `;
+        } else {
+          const allZero = sorted.every((p) => p.score === 0);
+          leaderNote.textContent = allZero ? 'La partie commence !' : `En tête : ${sorted[0].name}`;
+
+          // Order visually: 2nd (left), 1st (center), 3rd (right)
+          const slots = [
+            { player: sorted[1], rank: 2, medal: '🥈', height: 'h-24', barStyle: 'from-slate-400/35 to-slate-600/20 border-slate-400/50', textCol: 'text-slate-200' },
+            { player: sorted[0], rank: 1, medal: '👑', height: 'h-32', barStyle: 'from-amber-400/40 to-yellow-600/20 border-amber-400/70 shadow-[0_0_24px_-4px_rgba(251,191,36,0.5)]', textCol: 'text-amber-300' },
+            { player: sorted[2], rank: 3, medal: '🥉', height: 'h-20', barStyle: 'from-orange-500/35 to-amber-800/20 border-orange-500/50', textCol: 'text-orange-300' }
+          ];
+
+          slots.forEach((slot) => {
+            if (!slot.player) {
+              const spacer = document.createElement('div');
+              spacer.className = 'flex-1 max-w-[110px]';
+              podium.appendChild(spacer);
+              return;
+            }
+            const p = slot.player;
+            const col = document.createElement('div');
+            col.className = 'flex flex-1 max-w-[116px] flex-col items-center';
+            col.innerHTML = `
+              <div class="text-xl mb-1">${slot.medal}</div>
+              <div class="flex h-12 w-12 items-center justify-center rounded-2xl text-2xl shadow-lg mb-1.5"
+                style="background:${p.color}30; border: 2px solid ${p.color};">
+                ${p.emoji}
+              </div>
+              <p class="w-full truncate text-center text-xs font-extrabold text-white mb-2">${escapeHtml(p.name)}</p>
+              <div class="flex ${slot.height} w-full flex-col items-center justify-center rounded-t-2xl border bg-gradient-to-b ${slot.barStyle} px-2">
+                <span class="text-lg font-black ${slot.textCol} tabular-nums">${p.score}</span>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-300">pt${Math.abs(p.score) > 1 ? 's' : ''}</span>
+                <span class="mt-1 text-[10px] font-extrabold text-slate-400">#${slot.rank}</span>
+              </div>
+            `;
+            podium.appendChild(col);
+          });
+        }
+
+        // Scoreboard list
+        const list = document.getElementById('scoreboardList');
+        list.innerHTML = '';
+
+        if (sorted.length === 0) {
+          list.innerHTML = `
+            <div class="card-elevated rounded-3xl p-6 text-center text-sm text-slate-400">
+              Aucun joueur inscrit pour le moment.
+            </div>
+          `;
+        } else {
+          sorted.forEach((player, idx) => {
+            const rankBadge = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
+            const card = document.createElement('div');
+            card.className = 'card-elevated rounded-3xl p-3.5 space-y-3';
+            card.innerHTML = `
+              <div class="flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                  <span class="w-7 text-center text-base font-black text-slate-400">${rankBadge}</span>
+                  <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-2xl"
+                    style="background:${player.color}28; border: 2px solid ${player.color};">
+                    ${player.emoji}
+                  </div>
+                  <p class="truncate text-base font-extrabold text-white">${escapeHtml(player.name)}</p>
+                </div>
+                <div class="shrink-0 rounded-2xl border border-slate-700/80 bg-slate-950/90 px-3.5 py-1.5 text-right">
+                  <span class="text-xl font-black text-cyan-300 tabular-nums">${player.score}</span>
+                  <span class="ml-1 text-[11px] font-bold text-slate-400">pts</span>
+                </div>
+              </div>
+              <div class="grid grid-cols-4 gap-2">
+                <button type="button" data-delta="-1"
+                  class="h-12 rounded-2xl border border-rose-500/35 bg-rose-500/15 text-sm font-extrabold text-rose-300 transition active:scale-95 hover:bg-rose-500/25">-1</button>
+                <button type="button" data-delta="1"
+                  class="h-12 rounded-2xl border border-emerald-500/35 bg-emerald-500/15 text-sm font-extrabold text-emerald-300 transition active:scale-95 hover:bg-emerald-500/25">+1</button>
+                <button type="button" data-delta="2"
+                  class="h-12 rounded-2xl border border-cyan-500/35 bg-cyan-500/15 text-sm font-extrabold text-cyan-300 transition active:scale-95 hover:bg-cyan-500/25">+2</button>
+                <button type="button" data-delta="3"
+                  class="h-12 rounded-2xl border border-fuchsia-500/35 bg-fuchsia-500/15 text-sm font-extrabold text-fuchsia-300 transition active:scale-95 hover:bg-fuchsia-500/25">+3</button>
+              </div>
+            `;
+
+            card.querySelectorAll('[data-delta]').forEach((btn) => {
+              btn.addEventListener('click', () => {
+                adjustPlayerScore(player.id, Number(btn.dataset.delta));
+              });
+            });
+
+            list.appendChild(card);
+          });
+        }
+
+        // Loser hint
+        const losersHint = document.getElementById('losersHint');
+        if (sorted.length >= 2) {
+          const minScore = sorted[sorted.length - 1].score;
+          const maxScore = sorted[0].score;
+          if (minScore < maxScore) {
+            const losers = sorted.filter((p) => p.score === minScore).map((p) => p.name);
+            losersHint.textContent = `Dernier${losers.length > 1 ? 's' : ''} au classement : ${losers.join(', ')}`;
+          } else {
+            losersHint.textContent = 'Égalité parfaite ! Tire un gage pour pimenter le jeu';
+          }
+        } else {
+          losersHint.textContent = 'Tire un gage amusant au hasard';
+        }
+
+        // Last drawn gage
+        if (state.lastGage) {
+          document.getElementById('randomGageEmoji').textContent = state.lastGage.emoji;
+          document.getElementById('randomGageText').textContent = state.lastGage.text;
+        }
+      }
+
+      let isDrawingGage = false;
+      document.getElementById('btnDrawGage').addEventListener('click', () => {
+        if (isDrawingGage) return;
+        ensureAudio();
+        isDrawingGage = true;
+        const btn = document.getElementById('btnDrawGage');
+        btn.disabled = true;
+
+        const emojiEl = document.getElementById('randomGageEmoji');
+        const textEl = document.getElementById('randomGageText');
+        const box = document.getElementById('randomGageBox');
+        box.classList.add('border-fuchsia-500/60');
+
+        let steps = 0;
+        const totalSteps = 12;
+        const iv = setInterval(() => {
+          const temp = ALL_GAGES[Math.floor(Math.random() * ALL_GAGES.length)];
+          emojiEl.textContent = temp.emoji;
+          textEl.textContent = temp.text;
+          Sound.gageTick();
+          steps++;
+          if (steps >= totalSteps) {
+            clearInterval(iv);
+            let finalGage = ALL_GAGES[Math.floor(Math.random() * ALL_GAGES.length)];
+            if (ALL_GAGES.length > 1 && state.lastGage && finalGage.text === state.lastGage.text) {
+              finalGage = ALL_GAGES[(ALL_GAGES.indexOf(finalGage) + 1) % ALL_GAGES.length];
+            }
+            state.lastGage = finalGage;
+            saveState();
+            emojiEl.textContent = finalGage.emoji;
+            textEl.textContent = finalGage.text;
+            Sound.gageReveal();
+            box.classList.remove('border-fuchsia-500/60');
+            box.classList.add('border-amber-400/70');
+            setTimeout(() => box.classList.remove('border-amber-400/70'), 1400);
+            isDrawingGage = false;
+            btn.disabled = false;
+          }
+        }, 75);
+      });
+
+      /* =========================================================
+         UTILITIES & BOOTSTRAP
+      ========================================================= */
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function escapeAttr(str) {
+        return escapeHtml(str).replace(/'/g, '&#39;');
+      }
+
+      // Register Service Worker using relative path for GitHub Pages subpath support
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+      }
+
+      // Initial render
+      initTimerForChallenge(CHALLENGES[state.activeChallengeIndex] || CHALLENGES[0]);
+      updateHeader();
+      renderPlayersTab();
+      switchTab(state.activeTab || 'joueurs');
+    })();
+  </script>
+</body>
+</html>

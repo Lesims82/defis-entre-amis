@@ -1,0 +1,20 @@
+{
+  "name": "Défis entre amis",
+  "short_name": "Défis Amis",
+  "description": "Application de défis d'intérieur entre amis avec roue de la fortune, chronos, scores et gages.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#020617",
+  "theme_color": "#020617",
+  "lang": "fr",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
