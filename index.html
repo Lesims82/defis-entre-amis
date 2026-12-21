@@ -215,8 +215,8 @@
         </div>
         <div class="mt-3 flex items-center justify-between gap-3 border-t border-slate-800/80 pt-3">
           <div class="min-w-0">
-            <p class="text-sm font-bold text-white">Afficher le défi après le tirage</p>
-            <p class="text-xs text-slate-400">Ouvre automatiquement le défi une fois la roue arrêtée</p>
+            <p class="text-sm font-bold text-white">Défi surprise après le tirage</p>
+            <p class="text-xs text-slate-400">Tire un nouveau défi parmi les 52 et l'affiche direct</p>
           </div>
           <button id="toggleAutoChallenge" type="button" role="switch" aria-checked="true"
             class="relative inline-flex h-8 w-14 shrink-0 items-center rounded-full bg-cyan-500 p-1 transition-colors">
@@ -312,18 +312,19 @@
 
     <!-- ==================== TAB 3 : DÉFIS ==================== -->
     <section id="tab-defis" class="tab-panel space-y-4">
-      <!-- 7 Challenges Quick Selector Strip -->
-      <div class="space-y-2">
+      <!-- 52 Challenges Category Filter & Quick Selector Strip -->
+      <div class="space-y-2.5">
         <div class="flex items-center justify-between px-1 gap-2">
-          <h2 class="text-sm font-bold uppercase tracking-wider text-slate-400">Les 7 épreuves</h2>
+          <h2 id="challengesHeading" class="text-sm font-bold uppercase tracking-wider text-slate-400">Les 52 défis</h2>
           <div class="flex items-center gap-2">
-            <span id="challengesProgress" class="text-xs font-bold text-cyan-300">0 / 7 terminées</span>
+            <span id="challengesProgress" class="text-xs font-bold text-cyan-300">0 / 52 terminés</span>
             <button id="btnRandomChallenge" type="button"
               class="rounded-xl border border-cyan-500/40 bg-cyan-500/15 px-2.5 py-1 text-[11px] font-extrabold text-cyan-200 transition active:scale-95 hover:bg-cyan-500/25">
               🎲 Aléatoire
             </button>
           </div>
         </div>
+        <div id="challengeCategoryPills" class="no-scrollbar flex gap-1.5 overflow-x-auto pb-0.5"></div>
         <div id="challengePills" class="no-scrollbar flex gap-2 overflow-x-auto pb-1"></div>
       </div>
 
@@ -402,7 +403,7 @@
           </button>
         </div>
 
-        <!-- Special Module: Challenge 4 Drawing Theme Generator -->
+        <!-- Special Module: Challenge 4/22/23 Drawing Theme Generator -->
         <div id="moduleDrawingGen" class="hidden rounded-2xl border border-cyan-500/30 bg-cyan-950/20 p-3.5 space-y-3">
           <span class="block text-xs font-extrabold uppercase tracking-wider text-cyan-300">🎨 Générateur de thèmes à dessiner</span>
           <div class="rounded-2xl bg-slate-950/90 border border-slate-800 p-4 text-center">
@@ -412,6 +413,19 @@
             class="neon-btn flex h-12 w-full items-center justify-center gap-2 rounded-2xl text-sm font-extrabold text-white transition">
             <span>✏️</span>
             <span>Nouveau thème de dessin</span>
+          </button>
+        </div>
+
+        <!-- Special Module: Challenge 9 Mime Word Generator -->
+        <div id="moduleMimeGen" class="hidden rounded-2xl border border-emerald-500/30 bg-emerald-950/20 p-3.5 space-y-3">
+          <span class="block text-xs font-extrabold uppercase tracking-wider text-emerald-300">🤸 Générateur de mimes</span>
+          <div class="rounded-2xl bg-slate-950/90 border border-slate-800 p-4 text-center">
+            <p id="mimeDisplay" class="text-xl font-black text-white">Clique pour un mot à mimer !</p>
+          </div>
+          <button id="btnGenerateMime" type="button"
+            class="neon-btn flex h-12 w-full items-center justify-center gap-2 rounded-2xl text-sm font-extrabold text-white transition">
+            <span>🎬</span>
+            <span>Nouveau mime aléatoire</span>
           </button>
         </div>
 
@@ -486,7 +500,7 @@
       <div class="card-elevated rounded-3xl p-4 space-y-3">
         <div class="flex items-center justify-between gap-2">
           <div>
-            <h3 class="text-base font-extrabold text-white">😜 Gages rapides</h3>
+            <h3 id="quickGagesTitle" class="text-base font-extrabold text-white">😜 Gages rapides (55)</h3>
             <p class="text-xs text-slate-400">Petits gages express entre deux manches</p>
           </div>
           <button id="btnQuickGage" type="button"
@@ -498,6 +512,11 @@
         <div id="quickGageHighlight" class="hidden rounded-2xl border border-fuchsia-400/40 bg-gradient-to-r from-fuchsia-500/20 to-violet-500/20 p-3 text-sm font-bold text-white"></div>
 
         <div id="quickGagesList" class="grid grid-cols-1 gap-2"></div>
+
+        <button id="btnToggleAllGages" type="button"
+          class="h-11 w-full rounded-2xl border border-slate-700/80 bg-slate-900/90 text-xs font-bold text-slate-300 transition active:scale-95 hover:bg-slate-800">
+          Voir tous les 55 gages ↓
+        </button>
       </div>
     </section>
 
@@ -525,7 +544,7 @@
       <div class="card-elevated rounded-3xl p-4 space-y-3.5 border border-rose-500/25">
         <div class="flex items-center justify-between gap-2">
           <div>
-            <h3 class="text-base font-extrabold text-white">🎭 Gage pour les perdants</h3>
+            <h3 class="text-base font-extrabold text-white">🎭 Gage pour les perdants <span class="text-xs font-bold text-rose-300">(55 gages)</span></h3>
             <p id="losersHint" class="text-xs text-slate-400">Tire un gage amusant au hasard</p>
           </div>
           <span class="text-2xl">🔥</span>
@@ -611,10 +630,13 @@
         { emoji: '🦋', color: '#38bdf8' }
       ];
 
+      const CHALLENGE_CATEGORIES = ['Tous', 'Adresse', 'Créativité', 'Mots & Mémoire', 'Duels & Chrono'];
+
       const CHALLENGES = [
         {
           id: 'cookie',
           number: 1,
+          cat: 'Adresse',
           icon: '🍪',
           shortTitle: 'Cookie',
           title: 'Le défi du cookie',
@@ -628,6 +650,7 @@
         {
           id: 'quisuisje',
           number: 2,
+          cat: 'Mots & Mémoire',
           icon: '🎭',
           shortTitle: 'Qui suis-je',
           title: 'Le « Qui suis-je ? » perso',
@@ -641,6 +664,7 @@
         {
           id: 'flipcup',
           number: 3,
+          cat: 'Adresse',
           icon: '🥤',
           shortTitle: 'Flip Cup',
           title: 'Le défi des gobelets « Flip Cup »',
@@ -654,8 +678,9 @@
         {
           id: 'dessin',
           number: 4,
+          cat: 'Créativité',
           icon: '🎨',
-          shortTitle: 'Dessin',
+          shortTitle: 'Dessin aveugle',
           title: 'Le dessin à l’aveugle',
           description: 'Pose une feuille sur ta tête (sur un livre rigide) ou ferme les yeux, et dessine le thème tiré au sort sans regarder ! À la fin du chrono, tout le monde vote pour le dessin le plus réussi ou le plus drôle.',
           materials: ['Feuilles de papier', 'Feutres ou crayons', 'Un livre rigide (support sur la tête)'],
@@ -667,6 +692,7 @@
         {
           id: 'chrono10',
           number: 5,
+          cat: 'Duels & Chrono',
           icon: '⏱️',
           shortTitle: 'Chrono 10s',
           title: 'Le chrono à 10 secondes',
@@ -680,8 +706,9 @@
         {
           id: 'boulettes',
           number: 6,
+          cat: 'Adresse',
           icon: '🧦',
-          shortTitle: 'Boulettes',
+          shortTitle: 'Boulettes duo',
           title: 'Le lancer de boulettes en duo',
           description: 'En équipe de 2 : un joueur tient une passoire ou un saladier (devant lui ou sur sa tête) pendant que l’autre lance des chaussettes enroulées ou boulettes de papier depuis la ligne. Maximum de paniers en 1 minute !',
           materials: ['Chaussettes enroulées ou boulettes de papier', 'Passoire, saladier ou seau', 'Ligne de lancer au sol'],
@@ -693,8 +720,9 @@
         {
           id: 'finale',
           number: 7,
+          cat: 'Duels & Chrono',
           icon: '⚡',
-          shortTitle: 'Finale ×2',
+          shortTitle: 'Attrape bâton ×2',
           title: 'Finale — Attrape le bâton',
           description: 'Duel 1 contre 1 face à face ! Un stylo ou un tube en carton est placé au milieu. Mains derrière le dos : au signal « GO ! », le premier qui attrape le bâton remporte des POINTS DOUBLES !',
           materials: ['1 stylo, feutre ou rouleau en carton', 'Une table ou un coussin au centre'],
@@ -702,7 +730,672 @@
           defaultDuration: 30,
           presets: [15, 30, 60],
           doublePoints: true
+        },
+        {
+          id: 'tour_gobelets',
+          number: 8,
+          cat: 'Adresse',
+          icon: '🗼',
+          shortTitle: 'Tour gobelets',
+          title: 'La tour de gobelets express',
+          description: 'Construis une pyramide de 6 ou 10 gobelets puis démonte-la proprement en une seule pile le plus vite possible sans rien faire tomber !',
+          materials: ['6 à 10 gobelets en plastique ou carton', 'Une table'],
+          timerMode: 'countdown',
+          defaultDuration: 30,
+          presets: [20, 30, 45],
+          doublePoints: false
+        },
+        {
+          id: 'mime_express',
+          number: 9,
+          cat: 'Créativité',
+          icon: '🤸',
+          shortTitle: 'Mime express',
+          title: 'Mime express',
+          description: 'Fais deviner le maximum d’actions ou d’objets en 45 secondes uniquement avec tes gestes ! Interdiction totale de parler ou de faire des bruitages.',
+          materials: ['Aucun matériel (générateur intégré !)'],
+          timerMode: 'countdown',
+          defaultDuration: 45,
+          presets: [30, 45, 60],
+          doublePoints: false
+        },
+        {
+          id: 'ni_oui_ni_non',
+          number: 10,
+          cat: 'Mots & Mémoire',
+          icon: '🤐',
+          shortTitle: 'Ni Oui Ni Non',
+          title: 'Ni Oui, Ni Non !',
+          description: 'Les autres joueurs te mitraillent de questions pendant 45 secondes. Tu dois répondre à tout sans jamais prononcer « oui », « ouais » ni « non » !',
+          materials: ['Aucun matériel'],
+          timerMode: 'countdown',
+          defaultDuration: 45,
+          presets: [30, 45, 60],
+          doublePoints: false
+        },
+        {
+          id: 'ballon_air',
+          number: 11,
+          cat: 'Adresse',
+          icon: '🎈',
+          shortTitle: 'Ballon en l’air',
+          title: 'Le ballon qui ne tombe jamais',
+          description: 'Garde un ballon de baudruche (ou 2 pour plus de challenge !) en l’air pendant 45 secondes SANS utiliser les mains : uniquement tête, coudes, genoux ou pieds !',
+          materials: ['1 ou 2 ballons de baudruche gonflés'],
+          timerMode: 'countdown',
+          defaultDuration: 45,
+          presets: [30, 45, 60],
+          doublePoints: false
+        },
+        {
+          id: 'ne_pas_rire',
+          number: 12,
+          cat: 'Duels & Chrono',
+          icon: '😐',
+          shortTitle: 'Ne pas rire',
+          title: 'Essaye de ne pas rire',
+          description: 'Assieds-toi face au groupe : les autres ont 30 secondes pour te faire rire ou sourire avec des blagues ou grimaces (sans te toucher). Si tu restes de marbre, tu gagnes !',
+          materials: ['Aucun matériel'],
+          timerMode: 'countdown',
+          defaultDuration: 30,
+          presets: [20, 30, 45],
+          doublePoints: false
+        },
+        {
+          id: 'equilibre_flamant',
+          number: 13,
+          cat: 'Adresse',
+          icon: '🦩',
+          shortTitle: 'Flamant aveugle',
+          title: 'Le flamant rose yeux fermés',
+          description: 'Tiens en équilibre sur un seul pied, bras écartés et les YEUX FERMÉS pendant 30 secondes ! Si ton autre pied touche le sol, c’est perdu.',
+          materials: ['Aucun matériel'],
+          timerMode: 'countdown',
+          defaultDuration: 30,
+          presets: [20, 30, 45],
+          doublePoints: false
+        },
+        {
+          id: 'bowling_couloir',
+          number: 14,
+          cat: 'Adresse',
+          icon: '🎳',
+          shortTitle: 'Bowling salon',
+          title: 'Bowling de salon',
+          description: 'Aligne 6 bouteilles vides (ou gobelets) en triangle au bout de la pièce et fais tomber un maximum de quilles en 3 lancers avec une grosse boule de chaussettes !',
+          materials: ['6 bouteilles vides ou gobelets', '1 grosse boule de chaussettes ou balle mousse'],
+          timerMode: 'countdown',
+          defaultDuration: 45,
+          presets: [30, 45, 60],
+          doublePoints: false
+        },
+        {
+          id: 'chasse_couleurs',
+          number: 15,
+          cat: 'Adresse',
+          icon: '🌈',
+          shortTitle: 'Chasse couleur',
+          title: 'Chasse à la couleur',
+          description: 'Les autres choisissent une couleur au hasard. Au top départ, tu as 20 secondes pour toucher ou ramener 3 objets différents de cette couleur dans la pièce !',
+          materials: ['Objets de la pièce'],
+          timerMode: 'countdown',
+          defaultDuration: 20,
+          presets: [15, 20, 30],
+          doublePoints: false
+        },
+        {
+          id: 'cuillere_boulette',
+          number: 16,
+          cat: 'Adresse',
+          icon: '🥄',
+          shortTitle: 'Slalom cuillère',
+          title: 'Slalom à la cuillère',
+          description: 'Pose une boule de papier froissé (ou balle légère) sur une cuillère et fais un aller-retour dans la pièce en slalomant autour de 2 chaises sans la faire tomber !',
+          materials: ['1 cuillère', '1 boulette de papier ou balle ping-pong', '2 chaises ou coussins'],
+          timerMode: 'countdown',
+          defaultDuration: 30,
+          presets: [20, 30, 45],
+          doublePoints: false
+        },
+        {
+          id: 'regard_glace',
+          number: 17,
+          cat: 'Duels & Chrono',
+          icon: '👀',
+          shortTitle: 'Concours regard',
+          title: 'Concours de regard',
+          description: 'Duel 1 contre 1 face à face ! Regardez-vous dans les yeux sans cligner ni rire. Le premier qui cligne des yeux ou éclate de rire perd le duel !',
+          materials: ['Aucun matériel'],
+          timerMode: 'countdown',
+          defaultDuration: 60,
+          presets: [30, 60, 90],
+          doublePoints: false
+        },
+        {
+          id: 'pfc_tournoi',
+          number: 18,
+          cat: 'Duels & Chrono',
+          icon: '✊',
+          shortTitle: 'PFC éclair',
+          title: 'Pierre-Feuille-Ciseaux éclair',
+          description: 'Défie le joueur de ton choix en un duel ultra rapide : le premier à 3 manches gagnantes remporte les points !',
+          materials: ['Aucun matériel'],
+          timerMode: 'countdown',
+          defaultDuration: 30,
+          presets: [20, 30, 45],
+          doublePoints: false
+        },
+        {
+          id: 'bataille_pouces',
+          number: 19,
+          cat: 'Duels & Chrono',
+          icon: '👍',
+          shortTitle: 'Bataille pouces',
+          title: 'Bataille de pouces',
+          description: 'Duel 1 contre 1 classique : croisez les doigts et essayez de bloquer le pouce de l’adversaire pendant 3 secondes pour gagner !',
+          materials: ['Aucun matériel'],
+          timerMode: 'countdown',
+          defaultDuration: 30,
+          presets: [20, 30, 45],
+          doublePoints: false
+        },
+        {
+          id: 'epeler_envers',
+          number: 20,
+          cat: 'Mots & Mémoire',
+          icon: '🔤',
+          shortTitle: 'Mot à l’envers',
+          title: 'Épeler un mot à l’envers',
+          description: 'Les autres choisissent un mot de 5 à 7 lettres (ex : « DRAGON », « CHOCOLAT »). Tu dois l’épeler lettre par lettre À L’ENVERS en moins de 20 secondes !',
+          materials: ['Aucun matériel'],
+          timerMode: 'countdown',
+          defaultDuration: 20,
+          presets: [15, 20, 30],
+          doublePoints: false
+        },
+        {
+          id: 'cat_chrono',
+          number: 21,
+          cat: 'Mots & Mémoire',
+          icon: '🧠',
+          shortTitle: 'Top 5 Chrono',
+          title: 'Top 5 Chrono',
+          description: 'Le groupe te donne un thème (ex : animaux d’Afrique, jeux vidéo, fruits rouges, super-héros, pays d’Europe). Cite 5 réponses valides en moins de 15 secondes !',
+          materials: ['Aucun matériel'],
+          timerMode: 'countdown',
+          defaultDuration: 15,
+          presets: [10, 15, 20],
+          doublePoints: false
+        },
+        {
+          id: 'dessin_main_faible',
+          number: 22,
+          cat: 'Créativité',
+          icon: '✍️',
+          shortTitle: 'Mauvaise main',
+          title: 'Dessin de la mauvaise main',
+          description: 'Tire un thème et dessine-le en 45 secondes en utilisant UNIQUEMENT ta main non dominante (main gauche si tu es droitier, droite si tu es gaucher) !',
+          materials: ['Feuilles de papier', 'Feutres ou crayons'],
+          timerMode: 'countdown',
+          defaultDuration: 45,
+          presets: [30, 45, 60],
+          doublePoints: false
+        },
+        {
+          id: 'dessin_sans_lever',
+          number: 23,
+          cat: 'Créativité',
+          icon: '〰️',
+          shortTitle: 'Un seul trait',
+          title: 'Dessin en un seul trait',
+          description: 'Tire un thème et dessine-le en 30 secondes sans JAMAIS lever la pointe du stylo de la feuille ! Les autres doivent réussir à reconnaître ton dessin.',
+          materials: ['Feuilles de papier', 'Stylos ou feutres'],
+          timerMode: 'countdown',
+          defaultDuration: 30,
+          presets: [20, 30, 45],
+          doublePoints: false
+        },
+        {
+          id: 'pub_impro',
+          number: 24,
+          cat: 'Créativité',
+          icon: '📺',
+          shortTitle: 'Pub télé',
+          title: 'Pub télé improvisée',
+          description: 'Les autres te tendent un objet banal (une chaussure, une cuillère, un coussin…). Tu as 30 secondes pour improviser une pub télé délirante pour nous le vendre !',
+          materials: ['1 objet banal au choix dans la pièce'],
+          timerMode: 'countdown',
+          defaultDuration: 30,
+          presets: [20, 30, 45],
+          doublePoints: false
+        },
+        {
+          id: 'histoire_3_mots',
+          number: 25,
+          cat: 'Créativité',
+          icon: '📖',
+          shortTitle: 'Histoire 3 mots',
+          title: 'Histoire en 3 mots imposés',
+          description: 'Trois joueurs te donnent chacun un mot au hasard (ex : banane, ninja, fusée). Tu as 30 secondes pour raconter une mini-histoire drôle qui place les 3 mots !',
+          materials: ['Aucun matériel'],
+          timerMode: 'countdown',
+          defaultDuration: 30,
+          presets: [20, 30, 45],
+          doublePoints: false
+        },
+        {
+          id: 'memoire_objets',
+          number: 26,
+          cat: 'Mots & Mémoire',
+          icon: '🔍',
+          shortTitle: 'Mémoire flash',
+          title: 'Mémoire flash',
+          description: 'Observe 7 petits objets posés sur la table pendant 15 secondes, puis retourne-toi : quelqu’un en cache 1 ou 2. Retrouve lesquels ont disparu !',
+          materials: ['6 à 8 petits objets du quotidien', '1 torchon (optionnel)'],
+          timerMode: 'countdown',
+          defaultDuration: 15,
+          presets: [15, 20, 30],
+          doublePoints: false
+        },
+        {
+          id: 'devine_toucher',
+          number: 27,
+          cat: 'Mots & Mémoire',
+          icon: '🖐️',
+          shortTitle: 'Objet mystère',
+          title: 'L’objet mystère au toucher',
+          description: 'Ferme les yeux et tends les mains : les autres y déposent un objet insolite mais sans danger (brosse, télécommande, cuillère, peluche…). Devine ce que c’est en 20s !',
+          materials: ['Objets variés de la maison', 'Foulard (optionnel)'],
+          timerMode: 'countdown',
+          defaultDuration: 20,
+          presets: [15, 20, 30],
+          doublePoints: false
+        },
+        {
+          id: 'souffle_gobelet',
+          number: 28,
+          cat: 'Adresse',
+          icon: '💨',
+          shortTitle: 'Course souffle',
+          title: 'Course de gobelet au souffle',
+          description: 'Pose un gobelet léger couché sur un bout de la table. Sans jamais le toucher avec les mains, souffle dessus pour lui faire traverser la table avant la fin du chrono !',
+          materials: ['1 gobelet léger en plastique ou carton', 'Une table'],
+          timerMode: 'countdown',
+          defaultDuration: 20,
+          presets: [15, 20, 30],
+          doublePoints: false
+        },
+        {
+          id: 'papier_avion',
+          number: 29,
+          cat: 'Créativité',
+          icon: '✈️',
+          shortTitle: 'Avion papier',
+          title: 'L’avion en papier champion',
+          description: 'Tu as 45 secondes pour plier le meilleur avion en papier, puis lance-le dans le couloir ou le salon : franchis la ligne cible (ou bats la distance des autres) !',
+          materials: ['Feuilles de papier A4'],
+          timerMode: 'countdown',
+          defaultDuration: 45,
+          presets: [30, 45, 60],
+          doublePoints: false
+        },
+        {
+          id: 'lancer_bouchon',
+          number: 30,
+          cat: 'Adresse',
+          icon: '🎯',
+          shortTitle: 'Tir bouchons',
+          title: 'Précision dans le gobelet',
+          description: 'Place un gobelet ou un bol à 2 mètres et lance 5 bouchons en plastique (ou petites boulettes) : réussis au moins 2 paniers dans le temps imparti !',
+          materials: ['5 bouchons ou petites boulettes', '1 gobelet ou bol'],
+          timerMode: 'countdown',
+          defaultDuration: 30,
+          presets: [20, 30, 45],
+          doublePoints: false
+        },
+        {
+          id: 'statue_hero',
+          number: 31,
+          cat: 'Adresse',
+          icon: '🦸',
+          shortTitle: 'Pose super-héros',
+          title: 'Pose de super-héros impossible',
+          description: 'Le groupe t’impose une pose de super-héros (genou levé, poing en l’air, penché en avant…). Tiens-la sans bouger ni tomber pendant 30 secondes !',
+          materials: ['Aucun matériel'],
+          timerMode: 'countdown',
+          defaultDuration: 30,
+          presets: [20, 30, 45],
+          doublePoints: false
+        },
+        {
+          id: 'mot_interdit',
+          number: 32,
+          cat: 'Mots & Mémoire',
+          icon: '🚫',
+          shortTitle: 'Mot tabou',
+          title: 'Le mot tabou',
+          description: 'Un joueur te glisse un mot secret à faire deviner au reste du groupe en 45 secondes SANS utiliser les 3 mots les plus évidents qui y sont liés !',
+          materials: ['Aucun matériel'],
+          timerMode: 'countdown',
+          defaultDuration: 45,
+          presets: [30, 45, 60],
+          doublePoints: false
+        },
+        {
+          id: 'bruitage_mystere',
+          number: 33,
+          cat: 'Créativité',
+          icon: '🔊',
+          shortTitle: 'Bruitage mystère',
+          title: 'Devine le bruitage',
+          description: 'Imite uniquement avec ta bouche 3 bruits du quotidien (moto, micro-ondes, pluie, sabre laser, aspirateur, chat…) pour que les autres les devinent en 30 secondes !',
+          materials: ['Aucun matériel'],
+          timerMode: 'countdown',
+          defaultDuration: 30,
+          presets: [20, 30, 45],
+          doublePoints: false
+        },
+        {
+          id: 'sculpture_duo',
+          number: 34,
+          cat: 'Créativité',
+          icon: '🗽',
+          shortTitle: 'Statue duo',
+          title: 'La statue vivante en duo',
+          description: 'Choisis un partenaire qui devient ta « pâte à modeler » : sans parler, place ses bras, jambes et visage dans une pose pour faire deviner un sport ou un métier !',
+          materials: ['Aucun matériel'],
+          timerMode: 'countdown',
+          defaultDuration: 45,
+          presets: [30, 45, 60],
+          doublePoints: false
+        },
+        {
+          id: 'virelangue',
+          number: 35,
+          cat: 'Mots & Mémoire',
+          icon: '👅',
+          shortTitle: 'Virelangue',
+          title: 'Défi virelangue turbo',
+          description: 'Répète 3 fois de suite très vite et sans bafouiller un virelangue choisi par le groupe (« Les chaussettes de l’archiduchesse… », « Un chasseur sachant chasser… », « Trois tortues trottaient… ») !',
+          materials: ['Aucun matériel'],
+          timerMode: 'countdown',
+          defaultDuration: 20,
+          presets: [15, 20, 30],
+          doublePoints: false
+        },
+        {
+          id: 'pyramide_cartes',
+          number: 36,
+          cat: 'Adresse',
+          icon: '🃏',
+          shortTitle: 'Château cartes',
+          title: 'Château de cartes express',
+          description: 'Construis une pyramide d’au moins 2 triangles (ou le plus haut château possible) en 60 secondes sur la table sans tout faire s’effondrer !',
+          materials: ['Un jeu de cartes à jouer', 'Une table plane'],
+          timerMode: 'countdown',
+          defaultDuration: 60,
+          presets: [45, 60, 90],
+          doublePoints: false
+        },
+        {
+          id: 'attrape_mouchoir',
+          number: 37,
+          cat: 'Adresse',
+          icon: '🧻',
+          shortTitle: 'Mouchoir volant',
+          title: 'Attrape le mouchoir en vol',
+          description: 'Lâche un mouchoir en papier à bout de bras, fais un tour complet sur toi-même (ou touche le sol de la main) et rattrape-le avant qu’il touche terre !',
+          materials: ['1 mouchoir en papier ou feuille légère'],
+          timerMode: 'countdown',
+          defaultDuration: 30,
+          presets: [20, 30, 45],
+          doublePoints: false
+        },
+        {
+          id: 'livre_tete',
+          number: 38,
+          cat: 'Adresse',
+          icon: '📚',
+          shortTitle: 'Livre sur tête',
+          title: 'Défilé livre sur la tête',
+          description: 'Pose un livre ou un cahier sur ta tête et traverse la pièce aller-retour (avec un demi-tour !) sans jamais le toucher ni le laisser tomber !',
+          materials: ['1 livre ou cahier rigide'],
+          timerMode: 'countdown',
+          defaultDuration: 30,
+          presets: [20, 30, 45],
+          doublePoints: false
+        },
+        {
+          id: 'calcul_eclair',
+          number: 39,
+          cat: 'Mots & Mémoire',
+          icon: '➕',
+          shortTitle: 'Calcul éclair',
+          title: 'Calcul mental éclair',
+          description: 'Les autres te lancent 5 calculs rapides adaptés à ton âge (ex : 7×6, 48+15, 100−37…). Donne les 5 bonnes réponses avant la fin des 25 secondes !',
+          materials: ['Aucun matériel'],
+          timerMode: 'countdown',
+          defaultDuration: 25,
+          presets: [20, 25, 35],
+          doublePoints: false
+        },
+        {
+          id: 'suite_gestes',
+          number: 40,
+          cat: 'Mots & Mémoire',
+          icon: '🕺',
+          shortTitle: 'Suite gestes',
+          title: 'Le chef d’orchestre mémoire',
+          description: 'Le premier joueur invente 1 geste, le suivant refait ce geste + en ajoute un 2e, et ainsi de suite ! Celui qui oublie ou inverse l’ordre est éliminé.',
+          materials: ['Aucun matériel'],
+          timerMode: 'countdown',
+          defaultDuration: 60,
+          presets: [45, 60, 90],
+          doublePoints: false
+        },
+        {
+          id: 'sans_pouces',
+          number: 41,
+          cat: 'Adresse',
+          icon: '🧤',
+          shortTitle: 'Sans pouces',
+          title: 'Défi sans les pouces',
+          description: 'Reploie tes deux pouces dans tes paumes : tu as 45 secondes pour faire un nœud de lacet, ouvrir une boîte ou dessiner une maison sans utiliser tes pouces !',
+          materials: ['1 chaussure à lacets ou feuille + stylo'],
+          timerMode: 'countdown',
+          defaultDuration: 45,
+          presets: [30, 45, 60],
+          doublePoints: false
+        },
+        {
+          id: 'doublage_muet',
+          number: 42,
+          cat: 'Créativité',
+          icon: '🎬',
+          shortTitle: 'Doublage film',
+          title: 'Doublage cinéma en direct',
+          description: 'Un partenaire joue une scène muette totalement improvisée avec de grands gestes pendant que tu inventes sa voix et les dialogues en direct pendant 30 secondes !',
+          materials: ['Aucun matériel'],
+          timerMode: 'countdown',
+          defaultDuration: 30,
+          presets: [20, 30, 45],
+          doublePoints: false
+        },
+        {
+          id: 'devine_nombre',
+          number: 43,
+          cat: 'Mots & Mémoire',
+          icon: '🔢',
+          shortTitle: 'Nombre mystère',
+          title: 'Plus grand / Plus petit chrono',
+          description: 'Un arbitre choisit un nombre secret entre 1 et 100. Trouve-le en moins de 30 secondes en proposant des nombres avec pour seuls indices « plus grand » ou « plus petit » !',
+          materials: ['Aucun matériel'],
+          timerMode: 'countdown',
+          defaultDuration: 30,
+          presets: [20, 30, 45],
+          doublePoints: false
+        },
+        {
+          id: 'cible_coussin',
+          number: 44,
+          cat: 'Adresse',
+          icon: '🛋️',
+          shortTitle: 'Cible coussin',
+          title: 'Atterrissage sur coussin',
+          description: 'Pose un coussin au sol à 3 mètres. Lance 5 paires de chaussettes en boule : elles doivent rester posées sur le coussin sans glisser à côté !',
+          materials: ['1 coussin', '5 paires de chaussettes en boule'],
+          timerMode: 'countdown',
+          defaultDuration: 30,
+          presets: [20, 30, 45],
+          doublePoints: false
+        },
+        {
+          id: 'tri_express',
+          number: 45,
+          cat: 'Adresse',
+          icon: '🖍️',
+          shortTitle: 'Tri chrono',
+          title: 'Tri chrono express',
+          description: 'Mélange un tas de 16 cartes (par couleur/famille) ou de feutres/bouchons sur la table, puis trie tout en tas propres en moins de 25 secondes !',
+          materials: ['16 à 20 cartes à jouer ou feutres/bouchons'],
+          timerMode: 'countdown',
+          defaultDuration: 25,
+          presets: [20, 25, 35],
+          doublePoints: false
+        },
+        {
+          id: 'sans_lettre_e',
+          number: 46,
+          cat: 'Mots & Mémoire',
+          icon: '🅰️',
+          shortTitle: 'Sans lettre E',
+          title: 'Parler sans la lettre « E »',
+          description: 'Réponds aux questions du groupe pendant 30 secondes sans JAMAIS dire un seul mot contenant la lettre « E » (attention aux « je », « le », « oui mais… ») !',
+          materials: ['Aucun matériel'],
+          timerMode: 'countdown',
+          defaultDuration: 30,
+          presets: [20, 30, 45],
+          doublePoints: false
+        },
+        {
+          id: 'origami_eclair',
+          number: 47,
+          cat: 'Créativité',
+          icon: '⛵',
+          shortTitle: 'Origami éclair',
+          title: 'Pliage express',
+          description: 'Avec une simple feuille de papier, fabrique un bateau, un chapeau de pirate ou une cocotte en papier reconnaissable en moins de 60 secondes !',
+          materials: ['1 feuille de papier'],
+          timerMode: 'countdown',
+          defaultDuration: 60,
+          presets: [45, 60, 90],
+          doublePoints: false
+        },
+        {
+          id: 'course_crabe',
+          number: 48,
+          cat: 'Adresse',
+          icon: '🦀',
+          shortTitle: 'Marche crabe',
+          title: 'Aller-retour en crabe',
+          description: 'Place-toi en position crabe (mains et pieds au sol, ventre vers le plafond) et fais un aller-retour d’un bout à l’autre de la pièce en moins de 20 secondes !',
+          materials: ['Un peu d’espace dégagé'],
+          timerMode: 'countdown',
+          defaultDuration: 20,
+          presets: [15, 20, 30],
+          doublePoints: false
+        },
+        {
+          id: 'equilibre_doigt',
+          number: 49,
+          cat: 'Adresse',
+          icon: '🪄',
+          shortTitle: 'Bâton équilibre',
+          title: 'Bâton en équilibre sur la main',
+          description: 'Fais tenir verticalement une règle, un long feutre ou un balai en équilibre sur la paume ouverte (ou un doigt) pendant 15 secondes sans le rattraper !',
+          materials: ['1 règle, long feutre ou manche de balai'],
+          timerMode: 'countdown',
+          defaultDuration: 15,
+          presets: [10, 15, 20],
+          doublePoints: false
+        },
+        {
+          id: 'dessin_dos',
+          number: 50,
+          cat: 'Créativité',
+          icon: '✏️',
+          shortTitle: 'Dessin dos',
+          title: 'Télépathie dans le dos',
+          description: 'Un joueur trace lentement une forme simple (étoile, poisson, maison, cœur, soleil…) avec son doigt sur ton dos. Redessine-la sur une feuille : si c’est bon, points gagnés !',
+          materials: ['1 feuille et 1 stylo'],
+          timerMode: 'countdown',
+          defaultDuration: 30,
+          presets: [20, 30, 45],
+          doublePoints: false
+        },
+        {
+          id: 'compte_rebours_3',
+          number: 51,
+          cat: 'Mots & Mémoire',
+          icon: '🧮',
+          shortTitle: 'Rebours −3',
+          title: 'De 30 à 0 par pas de 3',
+          description: 'Compte à rebours à voix haute depuis 30 en retirant 3 à chaque étape (30, 27, 24, 21…) jusqu’à 0 sans aucune erreur en moins de 15 secondes !',
+          materials: ['Aucun matériel'],
+          timerMode: 'countdown',
+          defaultDuration: 15,
+          presets: [10, 15, 20],
+          doublePoints: false
+        },
+        {
+          id: 'super_reflexe',
+          number: 52,
+          cat: 'Duels & Chrono',
+          icon: '🖐️',
+          shortTitle: 'Mains chaudes',
+          title: 'Duel réflexe éclair',
+          description: 'Duel 1 contre 1 : un joueur pose ses mains paumes vers le haut, l’autre pose les siennes au-dessus. Quand le joueur du dessous tente de tapoter le dessus des mains, il faut les esquiver à temps !',
+          materials: ['Aucun matériel'],
+          timerMode: 'countdown',
+          defaultDuration: 30,
+          presets: [20, 30, 45],
+          doublePoints: false
         }
+      ];
+
+      const MIME_WORDS = [
+        'Se brosser les dents 🪥',
+        'Faire du skateboard 🛹',
+        'Manger des spaghettis brûlants 🍝',
+        'Un pingouin sur la banquise 🐧',
+        'Jouer à la console en stress 🎮',
+        'Un astronaute sur la Lune 👨‍🚀',
+        'Gonfler un ballon qui éclate 🎈',
+        'Un chat qui chasse une mouche 🐱',
+        'Faire du surf sur une grosse vague 🏄',
+        'Un robot dont la batterie lâche 🤖',
+        'Ouvrir un bocal super coincé 🫙',
+        'Marcher sur du sable brûlant 🏖️',
+        'Faire une pizza en lançant la pâte 🍕',
+        'Un dinosaure T-Rex qui essaie de faire son lit 🦖',
+        'Prendre un selfie parfait 📸',
+        'Faire de la corde à sauter 🪢',
+        'Un magicien qui rate son tour 🎩',
+        'Jouer de la guitare rock 🎸',
+        'Nager en évitant un requin 🦈',
+        'Faire du ski tout schuss ⛷️',
+        'Un ninja ultra discret 🥷',
+        'Pêcher un poisson géant 🎣',
+        'Un chien qui creuse un trou 🐶',
+        'Manger un citron super acide 🍋',
+        'Conduire une voiture de course 🏎️',
+        'Faire des crêpes qui collent au plafond 🥞',
+        'Un kangourou qui boxe 🦘',
+        'Écrire un SMS en marchant contre le vent 📱',
+        'Un chef d’orchestre passionné 🎼',
+        'Tirer un penalty décisif ⚽',
+        'Un fantôme qui essaie de faire peur 👻',
+        'Se maquiller dans un bus qui secoue 🚌'
       ];
 
       const CHARACTERS = [
@@ -817,9 +1510,46 @@
         { emoji: '🗣️', text: 'Dire « Oui Chef ! » à chaque fois que quelqu’un te parle pendant 3 minutes.' },
         { emoji: '🎬', text: 'Faire le bruitage d’un film d’action (explosions, lasers) pendant 15 secondes.' },
         { emoji: '🔄', text: 'Réciter l’alphabet à l’envers (ou essayer pendant 20 secondes !).' },
-        { emoji: '💪', text: 'Faire 5 squats ou 5 pompes contre le mur en comptant à voix haute.' },
+        { emoji: '💪', text: 'Faire 8 squats en comptant à voix haute comme un coach sportif.' },
         { emoji: '👑', text: 'Applaudir et féliciter le 1er du classement comme une superstar.' },
-        { emoji: '🧼', text: 'Ranger le matériel utilisé pour le défi qui vient de se terminer.' }
+        { emoji: '🧼', text: 'Ranger le matériel utilisé pour le défi qui vient de se terminer.' },
+        { emoji: '🦜', text: 'Répéter la dernière syllabe de chaque phrase deux fois jusqu’au prochain tour.' },
+        { emoji: '🐸', text: 'Faire 5 sauts de grenouille en disant « Croâ ! » à chaque saut.' },
+        { emoji: '🧙', text: 'Parler comme un vieux sage mystérieux pendant 2 minutes.' },
+        { emoji: '🎙️', text: 'Commenter le prochain défi en direct comme un présentateur sportif survolté !' },
+        { emoji: '🤫', text: 'Chuchoter tout ce que tu dis jusqu’au prochain défi.' },
+        { emoji: '🐧', text: 'Marcher comme un manchot (bras collés au corps) pour aller toucher un mur et revenir.' },
+        { emoji: '🎵', text: 'Faire un beatbox improvisé de 10 secondes avec ta bouche.' },
+        { emoji: '🦸', text: 'Inventer ton nom de super-héros et présenter ton super-pouvoir le plus inutile.' },
+        { emoji: '🌀', text: 'Tourner 5 fois sur toi-même puis marcher droit sur 4 pas.' },
+        { emoji: '🎭', text: 'Faire un discours dramatique de 15 secondes pour remercier… ta chaussure gauche.' },
+        { emoji: '🐱', text: 'Terminer chacune de tes phrases par « miaou » jusqu’au prochain défi.' },
+        { emoji: '🤸', text: 'Toucher tes pieds sans plier les genoux (ou essayer 10 secondes !).' },
+        { emoji: '🥁', text: 'Faire un roulement de tambour sur tes genoux avant le prochain tirage de la roue.' },
+        { emoji: '🕵️', text: 'Marcher sur la pointe des pieds comme un espion discret jusqu’au prochain tour.' },
+        { emoji: '🦁', text: 'Pousser ton meilleur rugissement de lion (ou de mini-chaton) devant le groupe.' },
+        { emoji: '📣', text: 'Encourager le prochain joueur qui passe à la roue comme un supporter de stade !' },
+        { emoji: '📚', text: 'Garder un coussin ou un livre en équilibre sur ta tête pendant 20 secondes.' },
+        { emoji: '🤖', text: 'Faire la danse du robot pendant 10 secondes.' },
+        { emoji: '😂', text: 'Raconter la blague la plus nulle (ou la meilleure) que tu connaisses.' },
+        { emoji: '🎈', text: 'Sauter à cloche-pied en faisant un tour complet sur toi-même.' },
+        { emoji: '👑', text: 'Faire une grande révérence royale à chaque joueur de la pièce.' },
+        { emoji: '👻', text: 'Imiter un fantôme qui glisse dans la pièce pendant 10 secondes.' },
+        { emoji: '📞', text: 'Faire semblant de passer un appel super sérieux avec ta main en téléphone pendant 15 secondes.' },
+        { emoji: '🎸', text: 'Faire un solo de « air guitar » ultra intense pendant 10 secondes !' },
+        { emoji: '🐵', text: 'Frotter ton ventre en rond d’une main et tapoter le haut de ta tête de l’autre pendant 10 secondes.' },
+        { emoji: '🧊', text: 'Faire semblant d’être bloqué dans une boîte invisible en mime pendant 15 secondes.' },
+        { emoji: '📸', text: 'Prendre 3 poses de mannequin magazine ultra sérieuses à la suite.' },
+        { emoji: '🍿', text: 'Aller chercher ou distribuer les biscuits / gâteaux pour tout le monde.' },
+        { emoji: '🚀', text: 'Faire le compte à rebours d’une fusée de 5 à 0 puis décoller avec un grand saut !' },
+        { emoji: '🤠', text: 'Parler avec un accent de cowboy ou de pirate pendant 2 minutes.' },
+        { emoji: '🌬️', text: 'Compter de 1 à 20 le plus vite possible en une seule respiration.' },
+        { emoji: '🦆', text: 'Imiter le cri de 3 animaux différents choisis par le joueur à ta gauche.' },
+        { emoji: '💃', text: 'Faire 5 pas de moonwalk (même ratés, ça compte !).' },
+        { emoji: '🏆', text: 'Inventer un cri de guerre collectif que tout le monde doit répéter après toi.' },
+        { emoji: '⚡', text: 'Faire 10 montées de genoux rapides sur place !' },
+        { emoji: '🙃', text: 'Garder les mains sur la tête jusqu’au début du prochain défi.' },
+        { emoji: '🌟', text: 'Dire une qualité sincère sur chacun des joueurs présents autour de toi.' }
       ];
 
       /* =========================================================
@@ -842,13 +1572,16 @@
             lastWinnerId: null
           },
           activeChallengeIndex: 0,
+          challengeCategory: 'Tous',
           completedChallenges: [],
           charCategory: 'Tous',
           currentCharacter: null,
           characterHidden: false,
           currentDrawingTheme: null,
+          currentMimeWord: null,
           blindTimerEnabled: true,
-          lastGage: null
+          lastGage: null,
+          usedGageIndexes: []
         };
       }
 
@@ -1644,6 +2377,13 @@
               wheelAutoOpenTimeout = setTimeout(() => {
                 wheelAutoOpenTimeout = null;
                 if (state.activeTab === 'roue') {
+                  const pick = pickRandomChallengeIndex();
+                  state.activeChallengeIndex = pick;
+                  state.challengeCategory = 'Tous';
+                  saveState();
+                  cancelFinaleSignal();
+                  initTimerForChallenge(CHALLENGES[pick]);
+                  updateHeader();
                   switchTab('defis');
                 }
               }, 1150);
@@ -2035,28 +2775,68 @@
         }, delayMs);
       });
 
-      // Quick Gages inside Défis tab
+      // Challenge 9 Mime Word Generator
+      function renderMimeGenerator() {
+        document.getElementById('mimeDisplay').textContent =
+          state.currentMimeWord || 'Clique pour un mot à mimer !';
+      }
+
+      document.getElementById('btnGenerateMime').addEventListener('click', () => {
+        let word = MIME_WORDS[Math.floor(Math.random() * MIME_WORDS.length)];
+        if (MIME_WORDS.length > 1 && word === state.currentMimeWord) {
+          word = MIME_WORDS[(MIME_WORDS.indexOf(word) + 1) % MIME_WORDS.length];
+        }
+        state.currentMimeWord = word;
+        saveState();
+        Sound.gageReveal();
+        renderMimeGenerator();
+      });
+
+      // Quick Gages inside Défis tab (preview 6 + expand all 55)
+      let showAllQuickGages = false;
+
       function renderQuickGages() {
+        document.getElementById('quickGagesTitle').textContent = `😜 Gages rapides (${ALL_GAGES.length})`;
         const list = document.getElementById('quickGagesList');
         list.innerHTML = '';
-        QUICK_GAGES.forEach((gage) => {
+        const items = showAllQuickGages ? ALL_GAGES : ALL_GAGES.slice(0, 6);
+        items.forEach((gage, idx) => {
           const item = document.createElement('div');
           item.className = 'flex items-center gap-3 rounded-2xl border border-slate-800/90 bg-slate-950/60 px-3.5 py-2.5 text-xs font-medium text-slate-200';
           item.innerHTML = `
             <span class="text-xl shrink-0">${gage.emoji}</span>
-            <span class="leading-snug">${escapeHtml(gage.text)}</span>
+            <span class="leading-snug"><span class="text-slate-500 font-bold mr-1">#${idx + 1}</span>${escapeHtml(gage.text)}</span>
           `;
           list.appendChild(item);
         });
+        const toggleBtn = document.getElementById('btnToggleAllGages');
+        toggleBtn.textContent = showAllQuickGages
+          ? 'Réduire la liste ↑'
+          : `Voir tous les ${ALL_GAGES.length} gages ↓`;
       }
 
+      document.getElementById('btnToggleAllGages').addEventListener('click', () => {
+        showAllQuickGages = !showAllQuickGages;
+        Sound.click();
+        renderQuickGages();
+      });
+
       document.getElementById('btnQuickGage').addEventListener('click', () => {
-        const g = QUICK_GAGES[Math.floor(Math.random() * QUICK_GAGES.length)];
+        const g = ALL_GAGES[Math.floor(Math.random() * ALL_GAGES.length)];
         const box = document.getElementById('quickGageHighlight');
         box.classList.remove('hidden');
         box.innerHTML = `<span class="mr-2 text-lg">${g.emoji}</span>${escapeHtml(g.text)}`;
         Sound.gageReveal();
       });
+
+      function pickRandomChallengeIndex() {
+        const doneSet = new Set(state.completedChallenges);
+        let candidates = CHALLENGES.map((_, i) => i).filter((i) => !doneSet.has(CHALLENGES[i].id) && i !== state.activeChallengeIndex);
+        if (candidates.length === 0) {
+          candidates = CHALLENGES.map((_, i) => i).filter((i) => i !== state.activeChallengeIndex);
+        }
+        return candidates[Math.floor(Math.random() * candidates.length)];
+      }
 
       function selectChallenge(index) {
         const clamped = ((index % CHALLENGES.length) + CHALLENGES.length) % CHALLENGES.length;
@@ -2072,12 +2852,40 @@
         const ch = CHALLENGES[state.activeChallengeIndex] || CHALLENGES[0];
         const doneSet = new Set(state.completedChallenges);
 
-        document.getElementById('challengesProgress').textContent = `${doneSet.size} / ${CHALLENGES.length} terminées`;
+        document.getElementById('challengesHeading').textContent = `Les ${CHALLENGES.length} défis`;
+        document.getElementById('challengesProgress').textContent = `${doneSet.size} / ${CHALLENGES.length} terminés`;
 
-        // Pills strip
+        // Category filter pills
+        const catPillsEl = document.getElementById('challengeCategoryPills');
+        catPillsEl.innerHTML = '';
+        const currentCat = state.challengeCategory || 'Tous';
+        CHALLENGE_CATEGORIES.forEach((cat) => {
+          const count = cat === 'Tous'
+            ? CHALLENGES.length
+            : CHALLENGES.filter((c) => c.cat === cat).length;
+          const active = currentCat === cat;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `shrink-0 rounded-xl px-3 py-1.5 text-[11px] font-extrabold transition active:scale-95 ${
+            active
+              ? 'bg-cyan-500 text-slate-950 shadow'
+              : 'border border-slate-800 bg-slate-900/90 text-slate-400 hover:text-white'
+          }`;
+          btn.textContent = `${cat} (${count})`;
+          btn.addEventListener('click', () => {
+            Sound.click();
+            state.challengeCategory = cat;
+            saveState();
+            renderChallengesTab(false);
+          });
+          catPillsEl.appendChild(btn);
+        });
+
+        // Pills strip (filtered by category)
         const pillsEl = document.getElementById('challengePills');
         pillsEl.innerHTML = '';
         CHALLENGES.forEach((item, idx) => {
+          if (currentCat !== 'Tous' && item.cat !== currentCat) return;
           const active = idx === state.activeChallengeIndex;
           const isDone = doneSet.has(item.id);
           const btn = document.createElement('button');
@@ -2142,12 +2950,15 @@
         });
 
         // Special modules visibility
+        const isDrawingChallenge = ['dessin', 'dessin_main_faible', 'dessin_sans_lever'].includes(ch.id);
         document.getElementById('moduleCharacterGen').classList.toggle('hidden', ch.id !== 'quisuisje');
-        document.getElementById('moduleDrawingGen').classList.toggle('hidden', ch.id !== 'dessin');
+        document.getElementById('moduleDrawingGen').classList.toggle('hidden', !isDrawingChallenge);
+        document.getElementById('moduleMimeGen').classList.toggle('hidden', ch.id !== 'mime_express');
         document.getElementById('moduleFinaleGo').classList.toggle('hidden', ch.id !== 'finale');
 
         if (ch.id === 'quisuisje') renderCharacterGenerator();
-        if (ch.id === 'dessin') renderDrawingGenerator();
+        if (isDrawingChallenge) renderDrawingGenerator();
+        if (ch.id === 'mime_express') renderMimeGenerator();
 
         if (syncTimerIfIdle && !timerState.running && timerState.mode !== ch.timerMode) {
           initTimerForChallenge(ch);
@@ -2199,12 +3010,8 @@
       });
 
       document.getElementById('btnRandomChallenge').addEventListener('click', () => {
-        const doneSet = new Set(state.completedChallenges);
-        let candidates = CHALLENGES.map((_, i) => i).filter((i) => !doneSet.has(CHALLENGES[i].id) && i !== state.activeChallengeIndex);
-        if (candidates.length === 0) {
-          candidates = CHALLENGES.map((_, i) => i).filter((i) => i !== state.activeChallengeIndex);
-        }
-        const pick = candidates[Math.floor(Math.random() * candidates.length)];
+        const pick = pickRandomChallengeIndex();
+        state.challengeCategory = 'Tous';
         Sound.gageReveal();
         selectChallenge(pick);
         showToast(`🎲 Défi #${CHALLENGES[pick].number} : ${CHALLENGES[pick].shortTitle}`, 'cyan');
@@ -2379,10 +3186,15 @@
           steps++;
           if (steps >= totalSteps) {
             clearInterval(iv);
-            let finalGage = ALL_GAGES[Math.floor(Math.random() * ALL_GAGES.length)];
-            if (ALL_GAGES.length > 1 && state.lastGage && finalGage.text === state.lastGage.text) {
-              finalGage = ALL_GAGES[(ALL_GAGES.indexOf(finalGage) + 1) % ALL_GAGES.length];
+            if (!Array.isArray(state.usedGageIndexes)) state.usedGageIndexes = [];
+            let available = ALL_GAGES.map((_, idx) => idx).filter((idx) => !state.usedGageIndexes.includes(idx));
+            if (available.length === 0) {
+              state.usedGageIndexes = [];
+              available = ALL_GAGES.map((_, idx) => idx);
             }
+            const chosenIdx = available[Math.floor(Math.random() * available.length)];
+            state.usedGageIndexes.push(chosenIdx);
+            const finalGage = ALL_GAGES[chosenIdx];
             state.lastGage = finalGage;
             saveState();
             emojiEl.textContent = finalGage.emoji;
