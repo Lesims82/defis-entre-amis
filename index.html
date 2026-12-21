@@ -213,6 +213,16 @@
             <span id="toggleNoRepeatKnob" class="inline-block h-6 w-6 translate-x-6 rounded-full bg-white shadow transition-transform"></span>
           </button>
         </div>
+        <div class="mt-3 flex items-center justify-between gap-3 border-t border-slate-800/80 pt-3">
+          <div class="min-w-0">
+            <p class="text-sm font-bold text-white">Afficher le défi après le tirage</p>
+            <p class="text-xs text-slate-400">Ouvre automatiquement le défi une fois la roue arrêtée</p>
+          </div>
+          <button id="toggleAutoChallenge" type="button" role="switch" aria-checked="true"
+            class="relative inline-flex h-8 w-14 shrink-0 items-center rounded-full bg-cyan-500 p-1 transition-colors">
+            <span id="toggleAutoChallengeKnob" class="inline-block h-6 w-6 translate-x-6 rounded-full bg-white shadow transition-transform"></span>
+          </button>
+        </div>
         <div id="wheelRoundInfo" class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/80 pt-3 text-xs">
           <span id="wheelRemainingText" class="font-semibold text-cyan-300">4 / 4 restants dans ce tour</span>
           <button id="btnResetRound" type="button"
@@ -304,11 +314,42 @@
     <section id="tab-defis" class="tab-panel space-y-4">
       <!-- 7 Challenges Quick Selector Strip -->
       <div class="space-y-2">
-        <div class="flex items-center justify-between px-1">
+        <div class="flex items-center justify-between px-1 gap-2">
           <h2 class="text-sm font-bold uppercase tracking-wider text-slate-400">Les 7 épreuves</h2>
-          <span id="challengesProgress" class="text-xs font-bold text-cyan-300">0 / 7 terminées</span>
+          <div class="flex items-center gap-2">
+            <span id="challengesProgress" class="text-xs font-bold text-cyan-300">0 / 7 terminées</span>
+            <button id="btnRandomChallenge" type="button"
+              class="rounded-xl border border-cyan-500/40 bg-cyan-500/15 px-2.5 py-1 text-[11px] font-extrabold text-cyan-200 transition active:scale-95 hover:bg-cyan-500/25">
+              🎲 Aléatoire
+            </button>
+          </div>
         </div>
         <div id="challengePills" class="no-scrollbar flex gap-2 overflow-x-auto pb-1"></div>
+      </div>
+
+      <!-- Current Drawn Player Banner (shown when a player was picked on the wheel) -->
+      <div id="activePlayerChallengeBanner" class="hidden card-elevated animate-pop rounded-3xl border-2 p-3.5 space-y-2.5">
+        <div class="flex items-center justify-between gap-2.5">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div id="chPlayerAvatar" class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-2xl shadow"></div>
+            <div class="min-w-0">
+              <p class="text-[11px] font-extrabold uppercase tracking-wider text-fuchsia-300">🎯 Joueur tiré au sort</p>
+              <p id="chPlayerName" class="truncate text-lg font-black text-white leading-tight"></p>
+            </div>
+          </div>
+          <button id="btnBackToWheel" type="button"
+            class="shrink-0 rounded-2xl border border-violet-400/40 bg-violet-500/20 px-3 py-2 text-xs font-extrabold text-violet-200 transition active:scale-95 hover:bg-violet-500/30">
+            🎡 Roue
+          </button>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" data-ch-player-pts="1"
+            class="h-10 rounded-xl border border-emerald-500/40 bg-emerald-500/15 text-xs font-extrabold text-emerald-300 transition active:scale-95 hover:bg-emerald-500/25">+1 pt</button>
+          <button type="button" data-ch-player-pts="2"
+            class="h-10 rounded-xl border border-cyan-500/40 bg-cyan-500/15 text-xs font-extrabold text-cyan-300 transition active:scale-95 hover:bg-cyan-500/25">+2 pts</button>
+          <button type="button" data-ch-player-pts="3"
+            class="h-10 rounded-xl border border-fuchsia-500/40 bg-fuchsia-500/15 text-xs font-extrabold text-fuchsia-300 transition active:scale-95 hover:bg-fuchsia-500/25">+3 pts</button>
+        </div>
       </div>
 
       <!-- Active Challenge Detail Card -->
@@ -796,6 +837,7 @@
           ],
           wheel: {
             noRepeat: true,
+            autoOpenChallenge: true,
             pickedIds: [],
             lastWinnerId: null
           },
@@ -1027,6 +1069,7 @@
       }
 
       function switchTab(tabName) {
+        clearWheelAutoOpen();
         if (!['joueurs', 'roue', 'defis', 'scores'].includes(tabName)) tabName = 'joueurs';
         state.activeTab = tabName;
         saveState();
@@ -1258,6 +1301,14 @@
       let wheelAngle = 0;
       let isWheelSpinning = false;
       let wheelAnimFrame = null;
+      let wheelAutoOpenTimeout = null;
+
+      function clearWheelAutoOpen() {
+        if (wheelAutoOpenTimeout) {
+          clearTimeout(wheelAutoOpenTimeout);
+          wheelAutoOpenTimeout = null;
+        }
+      }
 
       function getEligibleWheelPlayers() {
         if (!state.wheel.noRepeat) return state.players;
@@ -1275,6 +1326,15 @@
         toggle.classList.toggle('bg-slate-700', !state.wheel.noRepeat);
         knob.classList.toggle('translate-x-6', state.wheel.noRepeat);
         knob.classList.toggle('translate-x-0', !state.wheel.noRepeat);
+
+        const autoToggle = document.getElementById('toggleAutoChallenge');
+        const autoKnob = document.getElementById('toggleAutoChallengeKnob');
+        const autoOn = state.wheel.autoOpenChallenge !== false;
+        autoToggle.setAttribute('aria-checked', String(autoOn));
+        autoToggle.classList.toggle('bg-cyan-500', autoOn);
+        autoToggle.classList.toggle('bg-slate-700', !autoOn);
+        autoKnob.classList.toggle('translate-x-6', autoOn);
+        autoKnob.classList.toggle('translate-x-0', !autoOn);
 
         // Clean stale pickedIds
         const validIds = new Set(state.players.map((p) => p.id));
@@ -1501,6 +1561,7 @@
 
       function spinWheel() {
         if (isWheelSpinning || state.players.length === 0) return;
+        clearWheelAutoOpen();
 
         // If noRepeat and everyone was already picked, automatically start a fresh round!
         if (state.wheel.noRepeat && getEligibleWheelPlayers().length === 0) {
@@ -1577,6 +1638,16 @@
             launchConfetti();
             renderWheelTab();
             showToast(`🎉 C'est au tour de ${winner.name} !`, 'fuchsia');
+
+            if (state.wheel.autoOpenChallenge !== false) {
+              clearWheelAutoOpen();
+              wheelAutoOpenTimeout = setTimeout(() => {
+                wheelAutoOpenTimeout = null;
+                if (state.activeTab === 'roue') {
+                  switchTab('defis');
+                }
+              }, 1150);
+            }
           }
         }
 
@@ -1589,6 +1660,13 @@
       document.getElementById('toggleNoRepeat').addEventListener('click', () => {
         if (isWheelSpinning) return;
         state.wheel.noRepeat = !state.wheel.noRepeat;
+        saveState();
+        Sound.click();
+        renderWheelTab();
+      });
+
+      document.getElementById('toggleAutoChallenge').addEventListener('click', () => {
+        state.wheel.autoOpenChallenge = state.wheel.autoOpenChallenge === false;
         saveState();
         Sound.click();
         renderWheelTab();
@@ -2024,6 +2102,21 @@
           }
         });
 
+        // Active drawn player banner inside Défis tab
+        const chBanner = document.getElementById('activePlayerChallengeBanner');
+        const drawnPlayer = state.players.find((p) => p.id === state.wheel.lastWinnerId);
+        if (drawnPlayer) {
+          chBanner.classList.remove('hidden');
+          chBanner.style.borderColor = `${drawnPlayer.color}99`;
+          const av = document.getElementById('chPlayerAvatar');
+          av.textContent = drawnPlayer.emoji;
+          av.style.background = `${drawnPlayer.color}30`;
+          av.style.border = `2px solid ${drawnPlayer.color}`;
+          document.getElementById('chPlayerName').textContent = `${drawnPlayer.name} (${drawnPlayer.score} pt${Math.abs(drawnPlayer.score) > 1 ? 's' : ''})`;
+        } else {
+          chBanner.classList.add('hidden');
+        }
+
         // Active challenge card details
         document.getElementById('chIcon').textContent = ch.icon;
         document.getElementById('chBadge').textContent = `Défi ${ch.number} / ${CHALLENGES.length}`;
@@ -2088,6 +2181,33 @@
       document.getElementById('btnNextChallenge').addEventListener('click', () => {
         Sound.click();
         selectChallenge(state.activeChallengeIndex + 1);
+      });
+
+      document.getElementById('btnBackToWheel').addEventListener('click', () => {
+        Sound.click();
+        switchTab('roue');
+      });
+
+      document.querySelectorAll('[data-ch-player-pts]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const pts = Number(btn.dataset.chPlayerPts);
+          const drawnPlayer = state.players.find((p) => p.id === state.wheel.lastWinnerId);
+          if (!drawnPlayer) return;
+          adjustPlayerScore(drawnPlayer.id, pts);
+          renderChallengesTab(false);
+        });
+      });
+
+      document.getElementById('btnRandomChallenge').addEventListener('click', () => {
+        const doneSet = new Set(state.completedChallenges);
+        let candidates = CHALLENGES.map((_, i) => i).filter((i) => !doneSet.has(CHALLENGES[i].id) && i !== state.activeChallengeIndex);
+        if (candidates.length === 0) {
+          candidates = CHALLENGES.map((_, i) => i).filter((i) => i !== state.activeChallengeIndex);
+        }
+        const pick = candidates[Math.floor(Math.random() * candidates.length)];
+        Sound.gageReveal();
+        selectChallenge(pick);
+        showToast(`🎲 Défi #${CHALLENGES[pick].number} : ${CHALLENGES[pick].shortTitle}`, 'cyan');
       });
 
       /* =========================================================

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'defis-entre-amis-v1';
+const CACHE_NAME = 'defis-entre-amis-v2';
 const ASSETS = [
   './',
   './index.html',
