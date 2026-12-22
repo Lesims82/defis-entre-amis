@@ -2,16 +2,17 @@
 <html lang="fr" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Défis entre amis</title>
-  <meta name="description" content="Application mobile de défis d'intérieur entre amis avec roue de la fortune, 7 épreuves chronométrées, scores et gages." />
+  <meta name="description" content="Application mobile de 52 défis d'intérieur et 55 gages entre amis avec roue de la fortune, chronos, duels et podium." />
   <meta name="theme-color" content="#020617" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Défis entre amis" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
-  <link rel="apple-touch-icon" href="./icon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -185,6 +186,23 @@
       <!-- Players List -->
       <div id="playersList" class="space-y-2.5"></div>
 
+      <!-- Game Mode / Score Target -->
+      <div class="card-elevated rounded-3xl p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-300">🏆 Objectif de la partie</h3>
+            <p class="text-xs text-slate-400">Déclenche la cérémonie du champion à l’objectif</p>
+          </div>
+          <span id="goalCurrentLabel" class="rounded-xl bg-amber-500/20 px-2.5 py-1 text-xs font-extrabold text-amber-300">Mode libre</span>
+        </div>
+        <div id="scoreGoalButtons" class="grid grid-cols-4 gap-2">
+          <button type="button" data-goal="0" class="goal-btn h-11 rounded-2xl border text-xs font-extrabold transition active:scale-95">∞ Libre</button>
+          <button type="button" data-goal="10" class="goal-btn h-11 rounded-2xl border text-xs font-extrabold transition active:scale-95">10 pts</button>
+          <button type="button" data-goal="20" class="goal-btn h-11 rounded-2xl border text-xs font-extrabold transition active:scale-95">20 pts</button>
+          <button type="button" data-goal="30" class="goal-btn h-11 rounded-2xl border text-xs font-extrabold transition active:scale-95">30 pts</button>
+        </div>
+      </div>
+
       <!-- Reset Controls -->
       <div class="card-elevated rounded-3xl p-4 space-y-3">
         <h3 class="text-sm font-bold uppercase tracking-wider text-slate-400">Gestion de la partie</h3>
@@ -315,31 +333,45 @@
     </section>
 
     <!-- ==================== TAB 3 : DÉFIS ==================== -->
-    <section id="tab-defis" class="tab-panel space-y-4">
-      <!-- 52 Challenges Category Filter & Quick Selector Strip -->
-      <div class="space-y-2.5">
-        <div class="flex items-center justify-between px-1 gap-2">
-          <h2 id="challengesHeading" class="text-sm font-bold uppercase tracking-wider text-slate-400">Les 52 défis</h2>
-          <div class="flex items-center gap-2">
-            <span id="challengesProgress" class="text-xs font-bold text-cyan-300">0 / 52 terminés</span>
-            <button id="btnRandomChallenge" type="button"
-              class="rounded-xl border border-cyan-500/40 bg-cyan-500/15 px-2.5 py-1 text-[11px] font-extrabold text-cyan-200 transition active:scale-95 hover:bg-cyan-500/25">
-              🎲 Aléatoire
-            </button>
-          </div>
+    <section id="tab-defis" class="tab-panel space-y-3.5">
+      <!-- Compact Top Control Strip (Zero-scroll focus!) -->
+      <div class="flex flex-wrap items-center justify-between gap-2 px-0.5">
+        <div class="flex items-center gap-1.5">
+          <button id="btnToggleCatalogue" type="button"
+            class="flex items-center gap-1.5 rounded-2xl border border-slate-700/80 bg-slate-900/90 px-3 py-2 text-xs font-extrabold text-slate-200 transition active:scale-95 hover:border-slate-600">
+            <span>📂</span>
+            <span id="challengesHeading">Catalogue (52)</span>
+            <span id="catalogueChevron" class="text-slate-400">▾</span>
+          </button>
+          <button id="btnToggleNoMaterial" type="button" aria-pressed="false"
+            class="flex items-center gap-1 rounded-2xl border border-slate-700/80 bg-slate-900/90 px-3 py-2 text-xs font-extrabold text-slate-300 transition active:scale-95">
+            <span>🚫</span>
+            <span>Sans matériel</span>
+          </button>
         </div>
+        <div class="flex items-center gap-1.5">
+          <span id="challengesProgress" class="text-xs font-bold text-cyan-300">0 ✅ • 0 ❌</span>
+          <button id="btnRandomChallenge" type="button"
+            class="rounded-2xl border border-cyan-500/40 bg-cyan-500/15 px-3 py-2 text-xs font-extrabold text-cyan-200 transition active:scale-95 hover:bg-cyan-500/25">
+            🎲 Hasard
+          </button>
+        </div>
+      </div>
+
+      <!-- Collapsible Catalogue Drawer (Collapsed by default during play for zero scroll) -->
+      <div id="catalogueDrawer" class="hidden card-elevated rounded-3xl p-3 space-y-2.5">
         <div id="challengeCategoryPills" class="no-scrollbar flex gap-1.5 overflow-x-auto pb-0.5"></div>
         <div id="challengePills" class="no-scrollbar flex gap-2 overflow-x-auto pb-1"></div>
       </div>
 
-      <!-- Current Drawn Player Banner (shown when a player was picked on the wheel) -->
-      <div id="activePlayerChallengeBanner" class="hidden card-elevated animate-pop rounded-3xl border-2 p-3.5 space-y-2.5">
-        <div class="flex items-center justify-between gap-2.5">
+      <!-- Current Drawn Player Banner (clean, compact, supports Solo / Duel 1v1 / Duo) -->
+      <div id="activePlayerChallengeBanner" class="hidden card-elevated animate-pop rounded-3xl border-2 p-3 space-y-2">
+        <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-2.5 min-w-0">
-            <div id="chPlayerAvatar" class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-2xl shadow"></div>
+            <div id="chPlayerAvatar" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-xl shadow"></div>
             <div class="min-w-0">
-              <p class="text-[11px] font-extrabold uppercase tracking-wider text-fuchsia-300">🎯 Joueur tiré au sort</p>
-              <p id="chPlayerName" class="truncate text-lg font-black text-white leading-tight"></p>
+              <p id="chPlayerRoleLabel" class="text-[10px] font-extrabold uppercase tracking-wider text-fuchsia-300">🎯 Joueur tiré au sort</p>
+              <p id="chPlayerName" class="truncate text-base font-black text-white leading-tight"></p>
             </div>
           </div>
           <button id="btnBackToWheel" type="button"
@@ -347,13 +379,18 @@
             🎡 Roue
           </button>
         </div>
-        <div class="grid grid-cols-3 gap-2">
-          <button type="button" data-ch-player-pts="1"
-            class="h-10 rounded-xl border border-emerald-500/40 bg-emerald-500/15 text-xs font-extrabold text-emerald-300 transition active:scale-95 hover:bg-emerald-500/25">+1 pt</button>
-          <button type="button" data-ch-player-pts="2"
-            class="h-10 rounded-xl border border-cyan-500/40 bg-cyan-500/15 text-xs font-extrabold text-cyan-300 transition active:scale-95 hover:bg-cyan-500/25">+2 pts</button>
-          <button type="button" data-ch-player-pts="3"
-            class="h-10 rounded-xl border border-fuchsia-500/40 bg-fuchsia-500/15 text-xs font-extrabold text-fuchsia-300 transition active:scale-95 hover:bg-fuchsia-500/25">+3 pts</button>
+
+        <!-- Second Player Slot (auto-shown for Duel 1v1 or Duo challenges!) -->
+        <div id="chSecondPlayerRow" class="hidden flex items-center justify-between gap-2 border-t border-slate-800/80 pt-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span id="chModeConnector" class="rounded-lg bg-amber-500/20 px-2 py-0.5 text-[10px] font-black uppercase text-amber-300">VS</span>
+            <div id="chPlayer2Avatar" class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-base shadow"></div>
+            <p id="chPlayer2Name" class="truncate text-sm font-extrabold text-slate-100"></p>
+          </div>
+          <button id="btnSwapPartner" type="button"
+            class="shrink-0 rounded-xl border border-slate-700 bg-slate-800/90 px-2.5 py-1.5 text-[11px] font-bold text-slate-200 transition active:scale-95 hover:bg-slate-700">
+            🔄 Changer
+          </button>
         </div>
       </div>
 
@@ -365,7 +402,8 @@
             <div id="chIcon" class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-slate-800 text-3xl border border-slate-700"></div>
             <div class="min-w-0">
               <div class="flex flex-wrap items-center gap-1.5">
-                <span id="chBadge" class="rounded-lg bg-violet-500/20 px-2 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-violet-300">Défi 1/7</span>
+                <span id="chBadge" class="rounded-lg bg-violet-500/20 px-2 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-violet-300">Défi 1/52</span>
+                <span id="chModeBadge" class="hidden rounded-lg bg-cyan-500/20 border border-cyan-400/40 px-2 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-cyan-200">⚔️ Duel 1v1</span>
                 <span id="chDoubleBadge" class="hidden rounded-lg bg-amber-500/25 border border-amber-400/40 px-2 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-amber-300">⭐ Points ×2</span>
               </div>
               <h3 id="chTitle" class="mt-1 text-xl font-black text-white leading-snug"></h3>
@@ -433,6 +471,26 @@
           </button>
         </div>
 
+        <!-- Special Module: Generic Idea / Prompt Generator for text challenges -->
+        <div id="modulePromptGen" class="hidden rounded-2xl border border-indigo-500/35 bg-indigo-950/25 p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span id="promptGenTitle" class="text-xs font-extrabold uppercase tracking-wider text-indigo-300">💡 Consigne aléatoire</span>
+            <button id="btnTogglePromptSecret" type="button"
+              class="hidden rounded-xl border border-indigo-400/40 bg-indigo-500/15 px-2.5 py-1 text-xs font-bold text-indigo-200 transition active:scale-95">
+              👁️ Révéler
+            </button>
+          </div>
+          <div class="rounded-2xl bg-slate-950/90 border border-slate-800 p-3.5 text-center space-y-1">
+            <p id="promptGenDisplay" class="text-lg font-black text-white leading-snug">Clique pour générer !</p>
+            <p id="promptGenSub" class="text-xs font-semibold text-cyan-300 hidden"></p>
+          </div>
+          <button id="btnGeneratePrompt" type="button"
+            class="neon-btn flex h-11 w-full items-center justify-center gap-2 rounded-2xl text-sm font-extrabold text-white transition">
+            <span>🎲</span>
+            <span id="btnGeneratePromptLabel">Nouvelle idée</span>
+          </button>
+        </div>
+
         <!-- Special Module: Challenge 7 Finale Random GO Signal -->
         <div id="moduleFinaleGo" class="hidden rounded-2xl border border-amber-500/35 bg-amber-950/20 p-3.5 space-y-3">
           <div class="flex items-center justify-between">
@@ -485,15 +543,33 @@
               <span>Reset</span>
             </button>
           </div>
+
+          <!-- Challenge 5 Stopwatch Trial Ranking -->
+          <div id="chronoTrialsBox" class="hidden border-t border-slate-800/90 pt-3 space-y-2.5">
+            <div class="flex items-center gap-2">
+              <select id="chronoPlayerSelect" aria-label="Joueur pour cet essai"
+                class="h-10 flex-1 rounded-xl border border-slate-700 bg-slate-900 px-3 text-xs font-bold text-white outline-none focus:border-cyan-400"></select>
+              <button id="btnSaveChronoTrial" type="button"
+                class="h-10 shrink-0 rounded-xl bg-cyan-500 px-3.5 text-xs font-extrabold text-slate-950 transition active:scale-95 disabled:opacity-40">
+                💾 Enregistrer
+              </button>
+            </div>
+            <div id="chronoTrialsList" class="space-y-1.5"></div>
+            <button id="btnClearChronoTrials" type="button"
+              class="hidden w-full rounded-xl border border-slate-800 bg-slate-900/70 py-1.5 text-[11px] font-bold text-slate-400 hover:text-white">
+              Effacer les essais de cette manche
+            </button>
+          </div>
         </div>
 
-        <!-- Verdict Panel: Défi réussi ou raté -->
+        <!-- Verdict Panel: Défi réussi ou raté (anti-double-scoring + Duel winner support) -->
         <div class="rounded-2xl border border-slate-700/80 bg-slate-900/85 p-3.5 space-y-2.5">
           <div class="flex items-center justify-between gap-2">
             <span class="text-xs font-extrabold uppercase tracking-wider text-slate-300">🏁 Verdict du défi</span>
             <span id="verdictPointsHint" class="text-[11px] font-bold text-cyan-300">+2 pts si réussi • Gage si raté</span>
           </div>
-          <div class="grid grid-cols-2 gap-2.5">
+          <!-- Standard Solo / Duo Verdict Buttons -->
+          <div id="verdictButtonsSolo" class="grid grid-cols-2 gap-2.5">
             <button id="btnChallengeSuccess" type="button"
               class="flex h-14 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 text-sm font-black text-slate-950 shadow-lg shadow-emerald-500/25 transition active:scale-95">
               <span class="text-lg">✅</span>
@@ -503,6 +579,24 @@
               class="flex h-14 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-rose-600 to-pink-500 text-sm font-black text-white shadow-lg shadow-rose-600/25 transition active:scale-95">
               <span class="text-lg">❌</span>
               <span>Raté !</span>
+            </button>
+          </div>
+          <!-- Duel 1v1 Verdict Buttons (Who won?) -->
+          <div id="verdictButtonsDuel" class="hidden space-y-2">
+            <p class="text-[11px] font-bold text-amber-300 text-center">⚔️ Qui a remporté le duel ?</p>
+            <div class="grid grid-cols-2 gap-2.5">
+              <button id="btnDuelWin1" type="button"
+                class="flex h-14 items-center justify-center gap-1.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-cyan-400 px-2 text-xs font-black text-slate-950 shadow-lg transition active:scale-95 truncate"></button>
+              <button id="btnDuelWin2" type="button"
+                class="flex h-14 items-center justify-center gap-1.5 rounded-2xl bg-gradient-to-r from-fuchsia-500 to-violet-500 px-2 text-xs font-black text-white shadow-lg transition active:scale-95 truncate"></button>
+            </div>
+          </div>
+          <!-- Already Resolved Lock State (prevents accidental double points!) -->
+          <div id="verdictLockedRow" class="hidden flex items-center justify-between gap-2 rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-3 py-2.5">
+            <span id="verdictLockedText" class="text-xs font-extrabold text-emerald-200">✓ Verdict enregistré ce tour-ci</span>
+            <button id="btnUndoVerdict" type="button"
+              class="shrink-0 rounded-lg border border-slate-600 bg-slate-800 px-2.5 py-1 text-[11px] font-bold text-slate-200 transition active:scale-95 hover:bg-slate-700">
+              ↺ Annuler
             </button>
           </div>
         </div>
@@ -524,27 +618,28 @@
         </div>
       </div>
 
-      <!-- Quick Gages Section inside Défis Tab -->
+      <!-- Quick Gages Compact Accordion inside Défis Tab -->
       <div class="card-elevated rounded-3xl p-4 space-y-3">
         <div class="flex items-center justify-between gap-2">
           <div>
-            <h3 id="quickGagesTitle" class="text-base font-extrabold text-white">😜 Gages rapides (55)</h3>
-            <p class="text-xs text-slate-400">Petits gages express entre deux manches</p>
+            <h3 id="quickGagesTitle" class="text-sm font-extrabold text-white">😜 Gages rapides (55)</h3>
+            <p class="text-[11px] text-slate-400">Tire un gage express ou déplie la liste</p>
           </div>
-          <button id="btnQuickGage" type="button"
-            class="rounded-2xl border border-fuchsia-500/40 bg-fuchsia-500/15 px-3.5 py-2 text-xs font-extrabold text-fuchsia-200 transition active:scale-95 hover:bg-fuchsia-500/25">
-            🎲 Piocher
-          </button>
+          <div class="flex items-center gap-1.5">
+            <button id="btnQuickGage" type="button"
+              class="rounded-2xl border border-fuchsia-500/40 bg-fuchsia-500/15 px-3 py-2 text-xs font-extrabold text-fuchsia-200 transition active:scale-95 hover:bg-fuchsia-500/25">
+              🎲 Piocher
+            </button>
+            <button id="btnToggleAllGages" type="button"
+              class="rounded-2xl border border-slate-700/80 bg-slate-900/90 px-3 py-2 text-xs font-bold text-slate-300 transition active:scale-95 hover:bg-slate-800">
+              Liste ▾
+            </button>
+          </div>
         </div>
 
         <div id="quickGageHighlight" class="hidden rounded-2xl border border-fuchsia-400/40 bg-gradient-to-r from-fuchsia-500/20 to-violet-500/20 p-3 text-sm font-bold text-white"></div>
 
-        <div id="quickGagesList" class="grid grid-cols-1 gap-2"></div>
-
-        <button id="btnToggleAllGages" type="button"
-          class="h-11 w-full rounded-2xl border border-slate-700/80 bg-slate-900/90 text-xs font-bold text-slate-300 transition active:scale-95 hover:bg-slate-800">
-          Voir tous les 55 gages ↓
-        </button>
+        <div id="quickGagesList" class="hidden grid grid-cols-1 gap-2"></div>
       </div>
     </section>
 
@@ -669,6 +764,42 @@
         <button id="btnVerdictClose" type="button"
           class="h-10 w-full rounded-xl text-xs font-bold text-slate-400 transition hover:text-white">
           Fermer
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Champion Ceremony Modal (Triggered when Score Goal is reached) -->
+  <div id="championModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/90 p-4 backdrop-blur-md">
+    <div class="card-elevated animate-pop w-full max-w-sm rounded-3xl border-2 border-amber-400/80 p-5 space-y-4 text-center shadow-[0_0_50px_-10px_rgba(251,191,36,0.65)]">
+      <div class="space-y-1.5">
+        <div class="text-5xl">👑🏆👑</div>
+        <p class="text-xs font-extrabold uppercase tracking-widest text-amber-300">Fin de la partie !</p>
+        <h3 id="championName" class="text-2xl font-black text-white">Champion !</h3>
+        <p id="championSub" class="text-sm font-semibold text-slate-300"></p>
+      </div>
+
+      <div id="championTop3" class="space-y-1.5 rounded-2xl border border-slate-800 bg-slate-950/85 p-3 text-left text-xs"></div>
+
+      <div id="championFinalGageBox" class="hidden rounded-2xl border border-rose-400/40 bg-rose-950/30 p-3.5 space-y-1">
+        <p id="championLoserLabel" class="text-[11px] font-extrabold uppercase tracking-wider text-rose-300">🎭 Gage final</p>
+        <p id="championFinalGageText" class="text-sm font-bold text-white"></p>
+      </div>
+
+      <div class="space-y-2">
+        <button id="btnChampionDrawGage" type="button"
+          class="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-rose-500 to-fuchsia-500 text-sm font-extrabold text-white shadow-lg transition active:scale-95">
+          <span>🎭</span>
+          <span>Gage ultime du dernier !</span>
+        </button>
+        <button id="btnChampionNewGame" type="button"
+          class="neon-btn flex h-12 w-full items-center justify-center gap-2 rounded-2xl text-sm font-extrabold text-white transition">
+          <span>🔄</span>
+          <span>Nouvelle partie (scores à 0)</span>
+        </button>
+        <button id="btnChampionContinue" type="button"
+          class="h-10 w-full rounded-xl text-xs font-bold text-slate-400 hover:text-white">
+          Continuer en mode libre
         </button>
       </div>
     </div>
@@ -1431,6 +1562,162 @@
         }
       ];
 
+      const DUEL_IDS = new Set(['finale', 'regard_glace', 'pfc_tournoi', 'bataille_pouces', 'super_reflexe']);
+      const DUO_IDS = new Set(['boulettes', 'sculpture_duo', 'doublage_muet', 'dessin_dos']);
+      const NO_MATERIAL_IDS = new Set([
+        'chrono10', 'mime_express', 'ni_oui_ni_non', 'ne_pas_rire', 'equilibre_flamant',
+        'chasse_couleurs', 'regard_glace', 'pfc_tournoi', 'bataille_pouces', 'epeler_envers',
+        'cat_chrono', 'pub_impro', 'histoire_3_mots', 'statue_hero', 'mot_interdit',
+        'bruitage_mystere', 'sculpture_duo', 'virelangue', 'calcul_eclair', 'suite_gestes',
+        'doublage_muet', 'devine_nombre', 'sans_lettre_e', 'course_crabe', 'compte_rebours_3', 'super_reflexe'
+      ]);
+
+      function getChallengeMode(ch) {
+        if (DUEL_IDS.has(ch.id)) return 'duel';
+        if (DUO_IDS.has(ch.id)) return 'duo';
+        return 'solo';
+      }
+
+      const PROMPT_GENERATORS = {
+        chasse_couleurs: {
+          title: '🌈 Couleur à trouver',
+          btnLabel: 'Tirer une couleur',
+          generate() {
+            const list = ['🔴 Rouge vif', '🔵 Bleu', '🟡 Jaune', '🟢 Vert', '🟣 Violet', '🟠 Orange', '🩷 Rose', '⚪ Blanc pur', '⚫ Noir', '🟤 Marron / Bois', '✨ Brillant / Métal'];
+            return { main: list[Math.floor(Math.random() * list.length)], sub: 'Ramène ou touche 3 objets de cette couleur !' };
+          }
+        },
+        epeler_envers: {
+          title: '🔤 Mot à épeler à l’envers',
+          btnLabel: 'Tirer un mot',
+          hasSecret: true,
+          generate() {
+            const words = ['DRAGON', 'PIZZA', 'NINJA', 'ROBOT', 'LICORNE', 'FUSEE', 'MANGA', 'BASKET', 'SOLEIL', 'PIRATE', 'TIGRE', 'COOKIE', 'REQUIN', 'MAGIE', 'ETOILE', 'JUNGLE', 'COMETE', 'GUITARE', 'CHATEAU', 'PLANETE', 'VOLCAN', 'DAUPHIN'];
+            const w = words[Math.floor(Math.random() * words.length)];
+            const rev = w.split('').reverse().join('-');
+            return { main: w, secret: `Réponse : ${rev}` };
+          }
+        },
+        cat_chrono: {
+          title: '🧠 Thème Top 5 Chrono',
+          btnLabel: 'Nouveau thème Top 5',
+          generate() {
+            const cats = [
+              'Animaux marins 🐬', 'Jeux vidéo célèbres 🎮', 'Fruits 🍓', 'Super-héros 🦸',
+              'Sports avec ballon ⚽', 'Pays d’Europe 🌍', 'Objets dans une cuisine 🍳',
+              'Dessins animés / Animés 📺', 'Saveurs de glace 🍦', 'Personnages Disney 🏰',
+              'Animaux de la savane 🦁', 'Ingrédients de pizza 🍕', 'Moyens de transport 🚆',
+              'Métiers 👩‍🚀', 'Choses rondes ⚪', 'Choses rouges 🔴', 'Vêtements 👕', 'Instruments de musique 🎸'
+            ];
+            return { main: cats[Math.floor(Math.random() * cats.length)], sub: 'Cite 5 réponses valides en 15 secondes !' };
+          }
+        },
+        histoire_3_mots: {
+          title: '📖 3 mots à placer dans l’histoire',
+          btnLabel: 'Tirer 3 nouveaux mots',
+          generate() {
+            const pool = ['Banane', 'Ninja', 'Fusée', 'Chaussette', 'Dragon', 'Pizza', 'Licorne', 'Robot', 'Fromage', 'Pirate', 'Fantôme', 'Skateboard', 'Pingouin', 'Volcan', 'Trampoline', 'Alien', 'Parapluie', 'Dinosaure', 'Chocolat', 'Super-pouvoir', 'Cactus', 'Micro-ondes'];
+            const picked = [];
+            while (picked.length < 3) {
+              const w = pool[Math.floor(Math.random() * pool.length)];
+              if (!picked.includes(w)) picked.push(w);
+            }
+            return { main: picked.join('  •  '), sub: 'Invente une histoire drôle de 30s avec ces 3 mots !' };
+          }
+        },
+        mot_interdit: {
+          title: '🚫 Mot secret & Mots tabous',
+          btnLabel: 'Tirer un mot tabou',
+          generate() {
+            const cards = [
+              { word: 'PIZZA', forbid: 'Fromage • Italie • Ronde' },
+              { word: 'FOOTBALL', forbid: 'Ballon • But • Pied' },
+              { word: 'CHOCOLAT', forbid: 'Cacao • Sucré • Marron' },
+              { word: 'TÉLÉPHONE', forbid: 'Appeler • Écran • SMS' },
+              { word: 'MINECRAFT', forbid: 'Blocs • Cube • Jeu' },
+              { word: 'DINOSAURE', forbid: 'T-Rex • Disparaître • Préhistoire' },
+              { word: 'NEIGE', forbid: 'Froid • Blanc • Hiver' },
+              { word: 'ÉCOLE', forbid: 'Prof • Classe • Devoirs' },
+              { word: 'AVION', forbid: 'Voler • Ailes • Ciel' },
+              { word: 'CHAT', forbid: 'Miaou • Animal • Chien' },
+              { word: 'PLAGE', forbid: 'Sable • Mer • Soleil' },
+              { word: 'DENTISTE', forbid: 'Dents • Bouche • Docteur' },
+              { word: 'FANTÔME', forbid: 'Peur • Blanc • Halloween' },
+              { word: 'SPIDER-MAN', forbid: 'Araignée • Toile • Rouge' }
+            ];
+            const c = cards[Math.floor(Math.random() * cards.length)];
+            return { main: c.word, sub: `Interdit de dire : ${c.forbid}` };
+          }
+        },
+        bruitage_mystere: {
+          title: '🔊 3 bruitages à imiter',
+          btnLabel: 'Nouveaux bruitages',
+          generate() {
+            const pool = ['Sabre laser', 'Micro-ondes (Bip!)', 'Moto qui démarre', 'Orage', 'Chat qui ronronne', 'Aspirateur', 'Fusée qui décolle', 'Klaxon de voiture', 'Porte qui grince', 'Pop-corn qui éclate', 'Klaxon de bateau', 'Pluie forte', 'Alarme de réveil', 'Canard', 'Bouchon de bouteille', 'Vent de tempête'];
+            const picked = [];
+            while (picked.length < 3) {
+              const s = pool[Math.floor(Math.random() * pool.length)];
+              if (!picked.includes(s)) picked.push(s);
+            }
+            return { main: picked.join('  •  '), sub: 'Imite ces 3 sons uniquement avec ta bouche !' };
+          }
+        },
+        virelangue: {
+          title: '👅 Virelangue à répéter 3 fois',
+          btnLabel: 'Autre virelangue',
+          generate() {
+            const list = [
+              'Les chaussettes de l’archiduchesse sont-elles sèches, archi-sèches ?',
+              'Un chasseur sachant chasser doit savoir chasser sans son chien.',
+              'Trois petites truites crues cuites, trois petites truites crues.',
+              'Ton thé t’a-t-il ôté ta toux ?',
+              'Si six scies scient six cyprès, six cents scies scient six cents cyprès.',
+              'Natacha n’attacha pas son chat Pacha qui s’échappa.',
+              'Piano panier, panier piano ! (×5 vite)',
+              'Seize chaises sèches chez Serge.',
+              'Cinq chiens chassent six chats.',
+              'Didon dîna, dit-on, du dos d’un dodu dindon.'
+            ];
+            return { main: list[Math.floor(Math.random() * list.length)], sub: 'Répète-le vite et sans fourcher !' };
+          }
+        },
+        calcul_eclair: {
+          title: '➕ Série de 5 calculs éclair',
+          btnLabel: 'Générer 5 calculs',
+          hasSecret: true,
+          generate() {
+            const qs = [];
+            const ans = [];
+            for (let i = 0; i < 5; i++) {
+              const mode = i % 3;
+              if (mode === 0) {
+                const a = 12 + Math.floor(Math.random() * 38);
+                const b = 7 + Math.floor(Math.random() * 25);
+                qs.push(`${a}+${b}`); ans.push(a + b);
+              } else if (mode === 1) {
+                const a = 3 + Math.floor(Math.random() * 8);
+                const b = 3 + Math.floor(Math.random() * 8);
+                qs.push(`${a}×${b}`); ans.push(a * b);
+              } else {
+                const a = 40 + Math.floor(Math.random() * 55);
+                const b = 8 + Math.floor(Math.random() * 29);
+                qs.push(`${a}−${b}`); ans.push(a - b);
+              }
+            }
+            return { main: qs.join('   |   '), secret: `Réponses : ${ans.join('  •  ')}` };
+          }
+        },
+        devine_nombre: {
+          title: '🔢 Nombre secret (pour l’arbitre)',
+          btnLabel: 'Nouveau nombre (1–100)',
+          hasSecret: true,
+          generate() {
+            const n = 1 + Math.floor(Math.random() * 100);
+            return { main: 'Nombre généré (caché) !', secret: `Nombre secret : ${n}` };
+          }
+        }
+      };
+
       const MIME_WORDS = [
         'Se brosser les dents 🪥',
         'Faire du skateboard 🛹',
@@ -1641,6 +1928,10 @@
           },
           activeChallengeIndex: Math.floor(Math.random() * CHALLENGES.length),
           challengeCategory: 'Tous',
+          noMaterialOnly: false,
+          scoreGoal: 0,
+          championShown: false,
+          secondPlayerId: null,
           completedChallenges: [],
           failedChallenges: [],
           charCategory: 'Tous',
@@ -1649,6 +1940,7 @@
           currentDrawingTheme: null,
           currentMimeWord: null,
           blindTimerEnabled: true,
+          chronoTrials: [],
           lastGage: null,
           usedGageIndexes: []
         };
@@ -1666,7 +1958,8 @@
             players: Array.isArray(parsed.players) ? parsed.players : def.players,
             wheel: { ...def.wheel, ...(parsed.wheel || {}) },
             completedChallenges: Array.isArray(parsed.completedChallenges) ? parsed.completedChallenges : [],
-            failedChallenges: Array.isArray(parsed.failedChallenges) ? parsed.failedChallenges : []
+            failedChallenges: Array.isArray(parsed.failedChallenges) ? parsed.failedChallenges : [],
+            chronoTrials: Array.isArray(parsed.chronoTrials) ? parsed.chronoTrials : []
           };
         } catch {
           return def;
@@ -1777,6 +2070,47 @@
       };
 
       /* =========================================================
+         HAPTICS (VIBRATION) & SCREEN WAKE LOCK
+      ========================================================= */
+      const Haptics = {
+        vibrate(pattern) {
+          try {
+            if (navigator && typeof navigator.vibrate === 'function') {
+              navigator.vibrate(pattern);
+            }
+          } catch {}
+        },
+        tick() { this.vibrate(10); },
+        tap() { this.vibrate(15); },
+        victory() { this.vibrate([40, 40, 90]); },
+        alarm() { this.vibrate([140, 60, 140, 60, 220]); },
+        fail() { this.vibrate([90, 50, 140]); }
+      };
+
+      let wakeLockSentinel = null;
+      async function acquireWakeLock() {
+        try {
+          if ('wakeLock' in navigator && !wakeLockSentinel) {
+            wakeLockSentinel = await navigator.wakeLock.request('screen');
+            wakeLockSentinel.addEventListener('release', () => { wakeLockSentinel = null; });
+          }
+        } catch {}
+      }
+      function releaseWakeLock() {
+        try {
+          if (wakeLockSentinel) {
+            wakeLockSentinel.release();
+            wakeLockSentinel = null;
+          }
+        } catch {}
+      }
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && (timerState.running || finaleState === 'waiting')) {
+          acquireWakeLock();
+        }
+      });
+
+      /* =========================================================
          UI HELPERS (TOAST, CONFETTI, MODAL)
       ========================================================= */
       function showToast(message, accent = 'cyan') {
@@ -1867,8 +2201,9 @@
       function updateHeader() {
         const count = state.players.length;
         const ch = CHALLENGES[state.activeChallengeIndex] || CHALLENGES[0];
+        const goalPart = state.scoreGoal > 0 ? ` • Objectif ${state.scoreGoal} pts` : '';
         document.getElementById('headerSubtitle').textContent =
-          `${count} joueur${count > 1 ? 's' : ''} • Défi ${ch.number} : ${ch.shortTitle}`;
+          `${count} joueur${count > 1 ? 's' : ''} • #${ch.number} ${ch.shortTitle}${goalPart}`;
         const btnMute = document.getElementById('btnMute');
         btnMute.textContent = state.muted ? '🔇' : '🔊';
         btnMute.classList.toggle('border-rose-500/50', state.muted);
@@ -2020,7 +2355,32 @@
         renderPlayersTab();
       }
 
+      function renderScoreGoalUI() {
+        const goal = Number(state.scoreGoal) || 0;
+        document.getElementById('goalCurrentLabel').textContent = goal > 0 ? `Premier à ${goal} pts` : 'Mode libre';
+        document.querySelectorAll('.goal-btn').forEach((btn) => {
+          const active = Number(btn.dataset.goal) === goal;
+          btn.className = active
+            ? 'goal-btn h-11 rounded-2xl border border-amber-400/70 bg-amber-500/25 text-xs font-extrabold text-amber-200 shadow transition active:scale-95'
+            : 'goal-btn h-11 rounded-2xl border border-slate-700/80 bg-slate-900/90 text-xs font-bold text-slate-400 transition active:scale-95 hover:text-white';
+        });
+      }
+
+      document.querySelectorAll('.goal-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.scoreGoal = Number(btn.dataset.goal);
+          state.championShown = false;
+          saveState();
+          Sound.click();
+          Haptics.tap();
+          renderScoreGoalUI();
+          updateHeader();
+          showToast(state.scoreGoal > 0 ? `🏆 Objectif fixé à ${state.scoreGoal} points !` : '∞ Mode libre activé', 'amber');
+        });
+      });
+
       function renderPlayersTab() {
+        renderScoreGoalUI();
         document.getElementById('playerCountBadge').textContent = state.players.length;
         const list = document.getElementById('playersList');
         list.innerHTML = '';
@@ -2105,8 +2465,12 @@
             state.players.forEach((p) => { p.score = 0; });
             state.wheel.pickedIds = [];
             state.wheel.lastWinnerId = null;
+            state.secondPlayerId = null;
             state.completedChallenges = [];
             state.failedChallenges = [];
+            state.chronoTrials = [];
+            state.championShown = false;
+            currentTurnVerdict = null;
             saveState();
             renderPlayersTab();
             updateHeader();
@@ -2124,7 +2488,8 @@
             stopTimer();
             cancelFinaleSignal();
             state = createDefaultState();
-            initTimerForChallenge(CHALLENGES[0]);
+            currentTurnVerdict = null;
+            initTimerForChallenge(CHALLENGES[state.activeChallengeIndex]);
             saveState();
             updateHeader();
             renderPlayersTab();
@@ -2454,6 +2819,7 @@
           if (seg !== lastTickSegment) {
             lastTickSegment = seg;
             Sound.tick(speedFactor);
+            Haptics.tick();
             triggerPointerTick();
           }
 
@@ -2468,11 +2834,14 @@
             const winner = players[actualIndex] || players[0];
 
             state.wheel.lastWinnerId = winner.id;
+            state.secondPlayerId = pickPartnerFor(winner.id);
+            currentTurnVerdict = null;
             if (state.wheel.noRepeat && !state.wheel.pickedIds.includes(winner.id)) {
               state.wheel.pickedIds.push(winner.id);
             }
             saveState();
             Sound.victory();
+            Haptics.victory();
             launchConfetti();
             renderWheelTab();
             showToast(`🎉 C'est au tour de ${winner.name} !`, 'fuchsia');
@@ -2485,6 +2854,9 @@
                   const pick = pickRandomChallengeIndex();
                   state.activeChallengeIndex = pick;
                   state.challengeCategory = 'Tous';
+                  currentTurnVerdict = null;
+                  currentPromptData = null;
+                  promptSecretRevealed = false;
                   saveState();
                   cancelFinaleSignal();
                   initTimerForChallenge(CHALLENGES[pick]);
@@ -2568,6 +2940,7 @@
           finaleTimeoutId = null;
         }
         finaleState = 'idle';
+        if (!timerState.running) releaseWakeLock();
         const box = document.getElementById('finaleSignalBox');
         if (!box) return;
         box.className = 'rounded-2xl border border-slate-800 bg-slate-950/90 p-5 text-center transition-all';
@@ -2584,6 +2957,7 @@
         timerState.remainingMs = ch.defaultDuration * 1000;
         timerState.elapsedMs = 0;
         timerState.lastCountdownSec = null;
+        renderTimerPresets();
         renderTimerUI();
       }
 
@@ -2593,6 +2967,7 @@
           clearInterval(timerState.intervalId);
           timerState.intervalId = null;
         }
+        if (finaleState !== 'waiting') releaseWakeLock();
       }
 
       function formatCountdown(ms) {
@@ -2609,8 +2984,92 @@
         return `${String(secs).padStart(2, '0')}.${String(hundredths).padStart(2, '0')}s`;
       }
 
-      function renderTimerUI() {
+      function renderTimerPresets() {
         const ch = CHALLENGES[state.activeChallengeIndex] || CHALLENGES[0];
+        const presetsEl = document.getElementById('timerPresets');
+        if (!presetsEl) return;
+        presetsEl.innerHTML = '';
+        ch.presets.forEach((sec) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          const selected = timerState.targetSeconds === sec;
+          btn.className = `rounded-xl px-2.5 py-1 text-xs font-extrabold transition active:scale-95 ${
+            selected
+              ? 'bg-cyan-500/25 text-cyan-300 border border-cyan-400/50'
+              : 'bg-slate-800/90 text-slate-400 border border-slate-700/80 hover:text-white'
+          }`;
+          btn.textContent = timerState.mode === 'stopwatch' ? `Cible ${sec}s` : `${sec}s`;
+          btn.addEventListener('click', () => {
+            Sound.click();
+            Haptics.tap();
+            stopTimer();
+            timerState.targetSeconds = sec;
+            timerState.remainingMs = sec * 1000;
+            timerState.elapsedMs = 0;
+            timerState.lastCountdownSec = null;
+            renderTimerPresets();
+            renderTimerUI();
+            renderChronoTrialsUI();
+          });
+          presetsEl.appendChild(btn);
+        });
+      }
+
+      function renderChronoTrialsUI() {
+        const box = document.getElementById('chronoTrialsBox');
+        if (!box) return;
+        const isStopwatch = timerState.mode === 'stopwatch';
+        box.classList.toggle('hidden', !isStopwatch);
+        if (!isStopwatch) return;
+
+        const sel = document.getElementById('chronoPlayerSelect');
+        const prevVal = sel.value;
+        sel.innerHTML = '';
+        if (state.players.length === 0) {
+          const opt = document.createElement('option');
+          opt.value = '';
+          opt.textContent = 'Joueur';
+          sel.appendChild(opt);
+        } else {
+          state.players.forEach((p) => {
+            const opt = document.createElement('option');
+            opt.value = p.id;
+            opt.textContent = `${p.emoji} ${p.name}`;
+            sel.appendChild(opt);
+          });
+          if (prevVal && state.players.some((p) => p.id === prevVal)) {
+            sel.value = prevVal;
+          } else if (state.wheel.lastWinnerId && state.players.some((p) => p.id === state.wheel.lastWinnerId)) {
+            sel.value = state.wheel.lastWinnerId;
+          }
+        }
+
+        const saveBtn = document.getElementById('btnSaveChronoTrial');
+        saveBtn.disabled = timerState.running || timerState.elapsedMs <= 0 || state.players.length === 0;
+
+        const list = document.getElementById('chronoTrialsList');
+        const clearBtn = document.getElementById('btnClearChronoTrials');
+        const trials = (state.chronoTrials || []).filter((t) => t.target === timerState.targetSeconds);
+        list.innerHTML = '';
+        clearBtn.classList.toggle('hidden', trials.length === 0);
+
+        const sortedTrials = [...trials].sort((a, b) => a.absDiff - b.absDiff);
+        sortedTrials.forEach((tr, idx) => {
+          const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
+          const sign = tr.diff >= 0 ? '+' : '−';
+          const row = document.createElement('div');
+          row.className = `flex items-center justify-between rounded-xl border px-3 py-1.5 text-xs ${
+            idx === 0 ? 'border-amber-400/50 bg-amber-500/15 text-amber-100' : 'border-slate-800 bg-slate-900/70 text-slate-300'
+          }`;
+          row.innerHTML = `
+            <span class="font-bold truncate">${medal} ${escapeHtml(tr.playerName)}</span>
+            <span class="font-mono font-extrabold tabular-nums shrink-0">${tr.timeSec.toFixed(2)}s <span class="text-cyan-300">(${sign}${tr.absDiff.toFixed(2)}s)</span></span>
+          `;
+          list.appendChild(row);
+        });
+      }
+
+      function renderTimerUI() {
         const display = document.getElementById('timerDisplay');
         const sub = document.getElementById('timerSubText');
         const startBtn = document.getElementById('btnTimerStart');
@@ -2632,7 +3091,7 @@
           if (timerState.running && state.blindTimerEnabled && timerState.elapsedMs >= 2000) {
             display.textContent = '??.??s';
             display.className = 'font-mono text-5xl font-black tracking-tight text-violet-400 tabular-nums';
-            sub.textContent = `Chut ! Clique sur Pause quand tu penses être à ${timerState.targetSeconds}s`;
+            sub.textContent = `Chut ! Clique sur Stop quand tu penses être à ${timerState.targetSeconds}s`;
           } else {
             display.textContent = formatStopwatch(timerState.elapsedMs);
             display.className = 'font-mono text-5xl font-black tracking-tight text-white tabular-nums';
@@ -2678,30 +3137,10 @@
           startLabel.textContent = isMidway ? 'Reprendre' : 'Démarrer';
         }
 
-        // Render presets
-        const presetsEl = document.getElementById('timerPresets');
-        presetsEl.innerHTML = '';
-        ch.presets.forEach((sec) => {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          const selected = timerState.targetSeconds === sec;
-          btn.className = `rounded-xl px-2.5 py-1 text-xs font-extrabold transition active:scale-95 ${
-            selected
-              ? 'bg-cyan-500/25 text-cyan-300 border border-cyan-400/50'
-              : 'bg-slate-800/90 text-slate-400 border border-slate-700/80 hover:text-white'
-          }`;
-          btn.textContent = timerState.mode === 'stopwatch' ? `Cible ${sec}s` : `${sec}s`;
-          btn.addEventListener('click', () => {
-            Sound.click();
-            stopTimer();
-            timerState.targetSeconds = sec;
-            timerState.remainingMs = sec * 1000;
-            timerState.elapsedMs = 0;
-            timerState.lastCountdownSec = null;
-            renderTimerUI();
-          });
-          presetsEl.appendChild(btn);
-        });
+        const saveBtn = document.getElementById('btnSaveChronoTrial');
+        if (saveBtn && timerState.mode === 'stopwatch') {
+          saveBtn.disabled = timerState.running || timerState.elapsedMs <= 0 || state.players.length === 0;
+        }
       }
 
       function toggleTimer() {
@@ -2709,9 +3148,13 @@
         if (timerState.running) {
           stopTimer();
           Sound.click();
+          Haptics.tap();
           if (timerState.mode === 'stopwatch') {
             const diff = Math.abs((timerState.elapsedMs / 1000) - timerState.targetSeconds);
-            if (diff <= 0.5) Sound.victory();
+            if (diff <= 0.5) {
+              Sound.victory();
+              Haptics.victory();
+            }
           }
           renderTimerUI();
           return;
@@ -2724,6 +3167,8 @@
         timerState.running = true;
         timerState.lastTickTs = performance.now();
         Sound.click();
+        Haptics.tap();
+        acquireWakeLock();
         renderTimerUI();
 
         timerState.intervalId = setInterval(() => {
@@ -2737,10 +3182,12 @@
             if (secLeft <= 3 && secLeft > 0 && secLeft !== timerState.lastCountdownSec) {
               timerState.lastCountdownSec = secLeft;
               Sound.countdownBeep(false);
+              Haptics.tick();
             }
             if (timerState.remainingMs <= 0) {
               stopTimer();
               Sound.countdownBeep(true);
+              Haptics.alarm();
               showToast('⏰ Temps écoulé !', 'rose');
             }
           } else {
@@ -2749,6 +3196,39 @@
           renderTimerUI();
         }, 40);
       }
+
+      document.getElementById('btnSaveChronoTrial').addEventListener('click', () => {
+        if (timerState.running || timerState.elapsedMs <= 0) return;
+        const sel = document.getElementById('chronoPlayerSelect');
+        const player = state.players.find((p) => p.id === sel.value);
+        if (!player) return;
+        const timeSec = timerState.elapsedMs / 1000;
+        const diff = timeSec - timerState.targetSeconds;
+        if (!Array.isArray(state.chronoTrials)) state.chronoTrials = [];
+        state.chronoTrials = state.chronoTrials.filter((t) => !(t.playerId === player.id && t.target === timerState.targetSeconds));
+        state.chronoTrials.push({
+          playerId: player.id,
+          playerName: `${player.emoji} ${player.name}`,
+          target: timerState.targetSeconds,
+          timeSec,
+          diff,
+          absDiff: Math.abs(diff)
+        });
+        saveState();
+        Sound.point(1);
+        Haptics.tap();
+        timerState.elapsedMs = 0;
+        renderTimerUI();
+        renderChronoTrialsUI();
+        showToast(`Essai de ${player.name} enregistré (${timeSec.toFixed(2)}s)`, 'cyan');
+      });
+
+      document.getElementById('btnClearChronoTrials').addEventListener('click', () => {
+        state.chronoTrials = (state.chronoTrials || []).filter((t) => t.target !== timerState.targetSeconds);
+        saveState();
+        Sound.click();
+        renderChronoTrialsUI();
+      });
 
       document.getElementById('btnTimerStart').addEventListener('click', toggleTimer);
       document.getElementById('btnTimerReset').addEventListener('click', () => {
@@ -2858,7 +3338,9 @@
         }
         cancelFinaleSignal();
         finaleState = 'waiting';
+        acquireWakeLock();
         Sound.click();
+        Haptics.tap();
 
         const box = document.getElementById('finaleSignalBox');
         box.className = 'rounded-2xl border-2 border-amber-400/70 bg-amber-500/15 p-5 text-center transition-all';
@@ -2871,13 +3353,73 @@
         finaleTimeoutId = setTimeout(() => {
           finaleTimeoutId = null;
           finaleState = 'go';
+          if (!timerState.running) releaseWakeLock();
           Sound.goHorn();
+          Haptics.alarm();
           box.className = 'go-flash rounded-2xl border-2 border-emerald-400 bg-emerald-500/25 p-5 text-center transition-all';
           document.getElementById('finaleSignalText').textContent = '⚡ GO ! ATTRAPEZ ! ⚡';
           document.getElementById('finaleSignalText').className = 'text-2xl font-black text-emerald-300';
           document.getElementById('finaleSignalSub').textContent = 'Le plus rapide marque POINTS DOUBLES !';
           document.getElementById('btnFinaleGoLabel').textContent = 'Relancer un duel';
         }, delayMs);
+      });
+
+      // Generic Prompt Generator for text-based challenges (#15, #20, #21, #25, #32, #33, #35, #39, #43)
+      let currentPromptData = null;
+      let promptSecretRevealed = false;
+
+      function renderPromptGenerator(ch) {
+        const cfg = PROMPT_GENERATORS[ch.id];
+        const box = document.getElementById('modulePromptGen');
+        if (!cfg) {
+          box.classList.add('hidden');
+          return;
+        }
+        box.classList.remove('hidden');
+        document.getElementById('promptGenTitle').textContent = cfg.title;
+        document.getElementById('btnGeneratePromptLabel').textContent = cfg.btnLabel;
+        const secretBtn = document.getElementById('btnTogglePromptSecret');
+        secretBtn.classList.toggle('hidden', !cfg.hasSecret);
+
+        if (!currentPromptData || currentPromptData.chId !== ch.id) {
+          currentPromptData = { chId: ch.id, ...cfg.generate() };
+          promptSecretRevealed = false;
+        }
+
+        document.getElementById('promptGenDisplay').textContent = currentPromptData.main;
+        const subEl = document.getElementById('promptGenSub');
+        if (cfg.hasSecret) {
+          secretBtn.textContent = promptSecretRevealed ? '🙈 Masquer' : '👁️ Révéler';
+          if (promptSecretRevealed && currentPromptData.secret) {
+            subEl.textContent = currentPromptData.secret;
+            subEl.classList.remove('hidden');
+          } else {
+            subEl.textContent = 'Appuie sur « Révéler » pour voir la réponse';
+            subEl.classList.remove('hidden');
+          }
+        } else if (currentPromptData.sub) {
+          subEl.textContent = currentPromptData.sub;
+          subEl.classList.remove('hidden');
+        } else {
+          subEl.classList.add('hidden');
+        }
+      }
+
+      document.getElementById('btnGeneratePrompt').addEventListener('click', () => {
+        const ch = CHALLENGES[state.activeChallengeIndex] || CHALLENGES[0];
+        const cfg = PROMPT_GENERATORS[ch.id];
+        if (!cfg) return;
+        currentPromptData = { chId: ch.id, ...cfg.generate() };
+        promptSecretRevealed = false;
+        Sound.gageReveal();
+        Haptics.tap();
+        renderPromptGenerator(ch);
+      });
+
+      document.getElementById('btnTogglePromptSecret').addEventListener('click', () => {
+        promptSecretRevealed = !promptSecretRevealed;
+        Sound.click();
+        renderPromptGenerator(CHALLENGES[state.activeChallengeIndex] || CHALLENGES[0]);
       });
 
       // Challenge 9 Mime Word Generator
@@ -2894,18 +3436,23 @@
         state.currentMimeWord = word;
         saveState();
         Sound.gageReveal();
+        Haptics.tap();
         renderMimeGenerator();
       });
 
-      // Quick Gages inside Défis tab (preview 6 + expand all 55)
+      // Quick Gages inside Défis tab (compact accordion by default for zero-scroll UX!)
       let showAllQuickGages = false;
+      let showCatalogueDrawer = false;
 
       function renderQuickGages() {
         document.getElementById('quickGagesTitle').textContent = `😜 Gages rapides (${ALL_GAGES.length})`;
         const list = document.getElementById('quickGagesList');
+        const toggleBtn = document.getElementById('btnToggleAllGages');
+        toggleBtn.textContent = showAllQuickGages ? 'Masquer ▴' : 'Liste ▾';
+        list.classList.toggle('hidden', !showAllQuickGages);
+        if (!showAllQuickGages) return;
         list.innerHTML = '';
-        const items = showAllQuickGages ? ALL_GAGES : ALL_GAGES.slice(0, 6);
-        items.forEach((gage, idx) => {
+        ALL_GAGES.forEach((gage, idx) => {
           const item = document.createElement('div');
           item.className = 'flex items-center gap-3 rounded-2xl border border-slate-800/90 bg-slate-950/60 px-3.5 py-2.5 text-xs font-medium text-slate-200';
           item.innerHTML = `
@@ -2914,10 +3461,6 @@
           `;
           list.appendChild(item);
         });
-        const toggleBtn = document.getElementById('btnToggleAllGages');
-        toggleBtn.textContent = showAllQuickGages
-          ? 'Réduire la liste ↑'
-          : `Voir tous les ${ALL_GAGES.length} gages ↓`;
       }
 
       document.getElementById('btnToggleAllGages').addEventListener('click', () => {
@@ -2927,19 +3470,71 @@
       });
 
       document.getElementById('btnQuickGage').addEventListener('click', () => {
-        const g = ALL_GAGES[Math.floor(Math.random() * ALL_GAGES.length)];
+        const g = drawNextUniqueGage();
         const box = document.getElementById('quickGageHighlight');
         box.classList.remove('hidden');
         box.innerHTML = `<span class="mr-2 text-lg">${g.emoji}</span>${escapeHtml(g.text)}`;
         Sound.gageReveal();
+        Haptics.tap();
       });
+
+      document.getElementById('btnToggleCatalogue').addEventListener('click', () => {
+        showCatalogueDrawer = !showCatalogueDrawer;
+        Sound.click();
+        document.getElementById('catalogueDrawer').classList.toggle('hidden', !showCatalogueDrawer);
+        document.getElementById('catalogueChevron').textContent = showCatalogueDrawer ? '▴' : '▾';
+      });
+
+      document.getElementById('btnToggleNoMaterial').addEventListener('click', () => {
+        state.noMaterialOnly = !state.noMaterialOnly;
+        saveState();
+        Sound.click();
+        Haptics.tap();
+        if (state.noMaterialOnly) {
+          const current = CHALLENGES[state.activeChallengeIndex];
+          if (current && !NO_MATERIAL_IDS.has(current.id)) {
+            selectChallenge(pickRandomChallengeIndex());
+          } else {
+            renderChallengesTab(false);
+          }
+          showToast(`🚫 Mode Sans matériel (${NO_MATERIAL_IDS.size} défis)`, 'emerald');
+        } else {
+          renderChallengesTab(false);
+          showToast('Tous les 52 défis activés !', 'cyan');
+        }
+      });
+
+      function pickPartnerFor(primaryId, excludeSecondId = null) {
+        const others = state.players.filter((p) => p.id !== primaryId);
+        if (others.length === 0) return null;
+        if (others.length === 1) return others[0].id;
+        const pool = excludeSecondId ? others.filter((p) => p.id !== excludeSecondId) : others;
+        const pick = pool[Math.floor(Math.random() * pool.length)];
+        return pick ? pick.id : others[0].id;
+      }
+
+      function getActiveSecondPlayer(drawnPlayer) {
+        if (!drawnPlayer || state.players.length < 2) return null;
+        let p2 = state.players.find((p) => p.id === state.secondPlayerId && p.id !== drawnPlayer.id);
+        if (!p2) {
+          state.secondPlayerId = pickPartnerFor(drawnPlayer.id);
+          saveState();
+          p2 = state.players.find((p) => p.id === state.secondPlayerId);
+        }
+        return p2 || null;
+      }
 
       function pickRandomChallengeIndex() {
         const playedSet = new Set([...state.completedChallenges, ...(state.failedChallenges || [])]);
-        let candidates = CHALLENGES.map((_, i) => i).filter((i) => !playedSet.has(CHALLENGES[i].id) && i !== state.activeChallengeIndex);
+        const poolIdx = CHALLENGES.map((c, i) => ({ c, i }))
+          .filter(({ c }) => !state.noMaterialOnly || NO_MATERIAL_IDS.has(c.id))
+          .map(({ i }) => i);
+        const safePool = poolIdx.length > 0 ? poolIdx : CHALLENGES.map((_, i) => i);
+        let candidates = safePool.filter((i) => !playedSet.has(CHALLENGES[i].id) && i !== state.activeChallengeIndex);
         if (candidates.length === 0) {
-          candidates = CHALLENGES.map((_, i) => i).filter((i) => i !== state.activeChallengeIndex);
+          candidates = safePool.filter((i) => i !== state.activeChallengeIndex);
         }
+        if (candidates.length === 0) return state.activeChallengeIndex;
         return candidates[Math.floor(Math.random() * candidates.length)];
       }
 
@@ -2958,15 +3553,23 @@
         return gage;
       }
 
-      function openVerdictModal(isSuccess) {
+      // Anti-double-scoring state for the current turn (supports Undo!)
+      let currentTurnVerdict = null; // { challengeId, isSuccess, awards: [{ playerId, delta }], label }
+
+      function openVerdictModal(isSuccess, duelWinnerId = null) {
+        if (currentTurnVerdict && currentTurnVerdict.challengeId === (CHALLENGES[state.activeChallengeIndex] || CHALLENGES[0]).id) {
+          showToast('Déjà validé ce tour ! Clique sur Annuler pour corriger.', 'amber');
+          return;
+        }
         stopTimer();
         cancelFinaleSignal();
         const ch = CHALLENGES[state.activeChallengeIndex] || CHALLENGES[0];
+        const mode = getChallengeMode(ch);
         const drawnPlayer = state.players.find((p) => p.id === state.wheel.lastWinnerId);
+        const secondPlayer = (mode === 'duel' || mode === 'duo') ? getActiveSecondPlayer(drawnPlayer) : null;
         const ptsAward = ch.doublePoints ? 4 : 2;
 
         if (!Array.isArray(state.failedChallenges)) state.failedChallenges = [];
-        // Update status lists cleanly
         state.completedChallenges = state.completedChallenges.filter((id) => id !== ch.id);
         state.failedChallenges = state.failedChallenges.filter((id) => id !== ch.id);
 
@@ -2975,27 +3578,78 @@
         const title = document.getElementById('verdictTitle');
         const sub = document.getElementById('verdictSubtitle');
         const gageBox = document.getElementById('verdictGageBox');
+        const awards = [];
 
-        if (isSuccess) {
+        if (duelWinnerId) {
+          // Duel 1v1 winner!
+          const winnerP = state.players.find((p) => p.id === duelWinnerId);
+          const loserP = (drawnPlayer && drawnPlayer.id === duelWinnerId) ? secondPlayer : drawnPlayer;
           state.completedChallenges.push(ch.id);
-          if (drawnPlayer) {
-            drawnPlayer.score += ptsAward;
+          if (winnerP) {
+            winnerP.score += ptsAward;
+            awards.push({ playerId: winnerP.id, delta: ptsAward });
           }
+          const gage = drawNextUniqueGage();
+          currentTurnVerdict = {
+            challengeId: ch.id,
+            isSuccess: true,
+            awards,
+            label: winnerP ? `⚔️ Duel gagné par ${winnerP.name} (+${ptsAward} pts)` : '⚔️ Duel validé'
+          };
           saveState();
           Sound.victory();
+          Haptics.victory();
+          launchConfetti();
+
+          card.style.borderColor = 'rgba(251, 191, 36, 0.8)';
+          emoji.textContent = '⚔️🏆';
+          title.textContent = winnerP ? `${winnerP.name} remporte le duel !` : 'Duel terminé !';
+          sub.textContent = winnerP
+            ? `${winnerP.emoji} +${ptsAward} pts${ch.doublePoints ? ' (Points ×2 !)' : ''} • Total : ${winnerP.score} pts${loserP ? ` — Gage pour ${loserP.name} :` : ''}`
+            : '';
+          document.getElementById('verdictGageEmoji').textContent = gage.emoji;
+          document.getElementById('verdictGageText').textContent = gage.text;
+          gageBox.classList.remove('hidden');
+        } else if (isSuccess) {
+          state.completedChallenges.push(ch.id);
+          if (mode === 'duo' && drawnPlayer && secondPlayer) {
+            drawnPlayer.score += ptsAward;
+            secondPlayer.score += ptsAward;
+            awards.push({ playerId: drawnPlayer.id, delta: ptsAward }, { playerId: secondPlayer.id, delta: ptsAward });
+            sub.textContent = `Duo gagnant ! ${drawnPlayer.emoji} ${drawnPlayer.name} & ${secondPlayer.emoji} ${secondPlayer.name} gagnent +${ptsAward} pts chacun !`;
+          } else if (drawnPlayer) {
+            drawnPlayer.score += ptsAward;
+            awards.push({ playerId: drawnPlayer.id, delta: ptsAward });
+            sub.textContent = `${drawnPlayer.emoji} ${drawnPlayer.name} gagne +${ptsAward} pts${ch.doublePoints ? ' (Points ×2 !)' : ''} • Total : ${drawnPlayer.score} pts`;
+          } else {
+            sub.textContent = `Bravo ! Défi « ${ch.shortTitle} » validé !`;
+          }
+          currentTurnVerdict = {
+            challengeId: ch.id,
+            isSuccess: true,
+            awards,
+            label: drawnPlayer ? `✅ Réussi (+${ptsAward} pts attribués)` : '✅ Défi validé'
+          };
+          saveState();
+          Sound.victory();
+          Haptics.victory();
           launchConfetti();
 
           card.style.borderColor = 'rgba(52, 211, 153, 0.75)';
           emoji.textContent = '🎉';
           title.textContent = 'Défi réussi !';
-          sub.textContent = drawnPlayer
-            ? `${drawnPlayer.emoji} ${drawnPlayer.name} gagne +${ptsAward} pts${ch.doublePoints ? ' (Points ×2 !)' : ''} • Total : ${drawnPlayer.score} pts`
-            : `Bravo ! Défi « ${ch.shortTitle} » validé !`;
           gageBox.classList.add('hidden');
         } else {
           state.failedChallenges.push(ch.id);
           const gage = drawNextUniqueGage();
+          currentTurnVerdict = {
+            challengeId: ch.id,
+            isSuccess: false,
+            awards: [],
+            label: '❌ Défi raté (gage tiré)'
+          };
           Sound.fail();
+          Haptics.fail();
 
           card.style.borderColor = 'rgba(244, 63, 94, 0.75)';
           emoji.textContent = '😅';
@@ -3012,6 +3666,27 @@
         const modal = document.getElementById('verdictModal');
         modal.classList.remove('hidden');
         modal.classList.add('flex');
+
+        if (awards.length > 0) {
+          checkScoreGoal();
+        }
+      }
+
+      function undoCurrentTurnVerdict() {
+        if (!currentTurnVerdict) return;
+        const v = currentTurnVerdict;
+        v.awards.forEach(({ playerId, delta }) => {
+          const p = state.players.find((pl) => pl.id === playerId);
+          if (p) p.score = Math.max(-99, p.score - delta);
+        });
+        state.completedChallenges = state.completedChallenges.filter((id) => id !== v.challengeId);
+        state.failedChallenges = (state.failedChallenges || []).filter((id) => id !== v.challengeId);
+        currentTurnVerdict = null;
+        saveState();
+        Sound.click();
+        Haptics.tap();
+        renderChallengesTab(false);
+        showToast('Verdict annulé, points rétablis ↺', 'amber');
       }
 
       function closeVerdictModal() {
@@ -3020,9 +3695,101 @@
         modal.classList.remove('flex');
       }
 
+      /* =========================================================
+         CHAMPION CEREMONY (WHEN SCORE GOAL REACHED)
+      ========================================================= */
+      function checkScoreGoal() {
+        const goal = Number(state.scoreGoal) || 0;
+        if (goal <= 0 || state.championShown || state.players.length === 0) return;
+        const sorted = [...state.players].sort((a, b) => b.score - a.score);
+        if (sorted[0].score < goal) return;
+
+        state.championShown = true;
+        saveState();
+        closeVerdictModal();
+        Sound.victory();
+        Haptics.victory();
+        launchConfetti();
+        setTimeout(launchConfetti, 450);
+
+        const leaders = sorted.filter((p) => p.score === sorted[0].score);
+        document.getElementById('championName').textContent = leaders.length > 1
+          ? `Ex-æquo : ${leaders.map((p) => `${p.emoji} ${p.name}`).join(' & ')} !`
+          : `${leaders[0].emoji} ${leaders[0].name} remporte la partie !`;
+        document.getElementById('championSub').textContent = `Objectif atteint : ${leaders[0].score} pts (cible ${goal} pts)`;
+
+        const topEl = document.getElementById('championTop3');
+        topEl.innerHTML = '';
+        const ranks = computeRanks(sorted);
+        sorted.slice(0, 5).forEach((p, idx) => {
+          const r = ranks[idx];
+          const medal = r === 1 ? '🥇' : r === 2 ? '🥈' : r === 3 ? '🥉' : `#${r}`;
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between py-1 border-b border-slate-800/70 last:border-0';
+          row.innerHTML = `<span class="font-bold text-slate-100">${medal} ${p.emoji} ${escapeHtml(p.name)}</span><span class="font-black text-amber-300 tabular-nums">${p.score} pts</span>`;
+          topEl.appendChild(row);
+        });
+
+        document.getElementById('championFinalGageBox').classList.add('hidden');
+        const modal = document.getElementById('championModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeChampionModal() {
+        const modal = document.getElementById('championModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      document.getElementById('btnChampionDrawGage').addEventListener('click', () => {
+        const sorted = [...state.players].sort((a, b) => b.score - a.score);
+        const minScore = sorted.length ? sorted[sorted.length - 1].score : 0;
+        const losers = sorted.filter((p) => p.score === minScore).map((p) => `${p.emoji} ${p.name}`);
+        const gage = drawNextUniqueGage();
+        document.getElementById('championLoserLabel').textContent = losers.length
+          ? `🎭 Gage ultime pour ${losers.join(', ')}`
+          : '🎭 Gage ultime';
+        document.getElementById('championFinalGageText').textContent = `${gage.emoji} ${gage.text}`;
+        document.getElementById('championFinalGageBox').classList.remove('hidden');
+        Sound.gageReveal();
+        Haptics.tap();
+      });
+
+      document.getElementById('btnChampionNewGame').addEventListener('click', () => {
+        closeChampionModal();
+        state.players.forEach((p) => { p.score = 0; });
+        state.wheel.pickedIds = [];
+        state.wheel.lastWinnerId = null;
+        state.secondPlayerId = null;
+        state.completedChallenges = [];
+        state.failedChallenges = [];
+        state.chronoTrials = [];
+        state.championShown = false;
+        currentTurnVerdict = null;
+        saveState();
+        Sound.click();
+        updateHeader();
+        switchTab('roue');
+        showToast('Nouvelle partie lancée ! Scores à 0 🔄', 'emerald');
+      });
+
+      document.getElementById('btnChampionContinue').addEventListener('click', () => {
+        closeChampionModal();
+        state.scoreGoal = 0;
+        state.championShown = false;
+        saveState();
+        Sound.click();
+        updateHeader();
+        showToast('Partie poursuivie en mode libre ∞', 'cyan');
+      });
+
       function selectChallenge(index) {
         const clamped = ((index % CHALLENGES.length) + CHALLENGES.length) % CHALLENGES.length;
         state.activeChallengeIndex = clamped;
+        currentTurnVerdict = null;
+        currentPromptData = null;
+        promptSecretRevealed = false;
         saveState();
         cancelFinaleSignal();
         initTimerForChallenge(CHALLENGES[clamped]);
@@ -3032,20 +3799,30 @@
 
       function renderChallengesTab(syncTimerIfIdle = true) {
         const ch = CHALLENGES[state.activeChallengeIndex] || CHALLENGES[0];
+        const mode = getChallengeMode(ch);
         const doneSet = new Set(state.completedChallenges);
         const failSet = new Set(state.failedChallenges || []);
 
-        document.getElementById('challengesHeading').textContent = `Les ${CHALLENGES.length} défis`;
+        const filteredTotal = state.noMaterialOnly ? NO_MATERIAL_IDS.size : CHALLENGES.length;
+        document.getElementById('challengesHeading').textContent = `Catalogue (${filteredTotal})`;
         document.getElementById('challengesProgress').textContent = `${doneSet.size} ✅ • ${failSet.size} ❌`;
+
+        // No-material toggle button state
+        const noMatBtn = document.getElementById('btnToggleNoMaterial');
+        noMatBtn.setAttribute('aria-pressed', String(Boolean(state.noMaterialOnly)));
+        noMatBtn.className = state.noMaterialOnly
+          ? 'flex items-center gap-1 rounded-2xl border border-emerald-400/60 bg-emerald-500/20 px-3 py-2 text-xs font-extrabold text-emerald-200 transition active:scale-95'
+          : 'flex items-center gap-1 rounded-2xl border border-slate-700/80 bg-slate-900/90 px-3 py-2 text-xs font-extrabold text-slate-300 transition active:scale-95';
 
         // Category filter pills
         const catPillsEl = document.getElementById('challengeCategoryPills');
         catPillsEl.innerHTML = '';
         const currentCat = state.challengeCategory || 'Tous';
+        const baseList = state.noMaterialOnly ? CHALLENGES.filter((c) => NO_MATERIAL_IDS.has(c.id)) : CHALLENGES;
         CHALLENGE_CATEGORIES.forEach((cat) => {
           const count = cat === 'Tous'
-            ? CHALLENGES.length
-            : CHALLENGES.filter((c) => c.cat === cat).length;
+            ? baseList.length
+            : baseList.filter((c) => c.cat === cat).length;
           const active = currentCat === cat;
           const btn = document.createElement('button');
           btn.type = 'button';
@@ -3064,10 +3841,11 @@
           catPillsEl.appendChild(btn);
         });
 
-        // Pills strip (filtered by category)
+        // Pills strip (filtered by category + noMaterialOnly)
         const pillsEl = document.getElementById('challengePills');
         pillsEl.innerHTML = '';
         CHALLENGES.forEach((item, idx) => {
+          if (state.noMaterialOnly && !NO_MATERIAL_IDS.has(item.id)) return;
           if (currentCat !== 'Tous' && item.cat !== currentCat) return;
           const active = idx === state.activeChallengeIndex;
           const isDone = doneSet.has(item.id);
@@ -3089,14 +3867,16 @@
             selectChallenge(idx);
           });
           pillsEl.appendChild(btn);
-          if (active) {
+          if (active && showCatalogueDrawer) {
             setTimeout(() => btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }), 20);
           }
         });
 
-        // Active drawn player banner inside Défis tab
+        // Active drawn player banner inside Défis tab (with Duel / Duo 2nd player!)
         const chBanner = document.getElementById('activePlayerChallengeBanner');
         const drawnPlayer = state.players.find((p) => p.id === state.wheel.lastWinnerId);
+        const secondPlayer = (mode === 'duel' || mode === 'duo') ? getActiveSecondPlayer(drawnPlayer) : null;
+
         if (drawnPlayer) {
           chBanner.classList.remove('hidden');
           chBanner.style.borderColor = `${drawnPlayer.color}99`;
@@ -3104,7 +3884,26 @@
           av.textContent = drawnPlayer.emoji;
           av.style.background = `${drawnPlayer.color}30`;
           av.style.border = `2px solid ${drawnPlayer.color}`;
+          document.getElementById('chPlayerRoleLabel').textContent =
+            mode === 'duel' ? '⚔️ Duel 1 contre 1' : (mode === 'duo' ? '🤝 Défi en duo' : '🎯 Joueur tiré au sort');
           document.getElementById('chPlayerName').textContent = `${drawnPlayer.name} (${drawnPlayer.score} pt${Math.abs(drawnPlayer.score) > 1 ? 's' : ''})`;
+
+          const p2Row = document.getElementById('chSecondPlayerRow');
+          if ((mode === 'duel' || mode === 'duo') && secondPlayer) {
+            p2Row.classList.remove('hidden');
+            const conn = document.getElementById('chModeConnector');
+            conn.textContent = mode === 'duel' ? 'VS' : 'AVEC';
+            conn.className = mode === 'duel'
+              ? 'rounded-lg bg-amber-500/20 px-2 py-0.5 text-[10px] font-black uppercase text-amber-300'
+              : 'rounded-lg bg-cyan-500/20 px-2 py-0.5 text-[10px] font-black uppercase text-cyan-300';
+            const av2 = document.getElementById('chPlayer2Avatar');
+            av2.textContent = secondPlayer.emoji;
+            av2.style.background = `${secondPlayer.color}30`;
+            av2.style.border = `2px solid ${secondPlayer.color}`;
+            document.getElementById('chPlayer2Name').textContent = `${secondPlayer.name} (${secondPlayer.score} pts)`;
+          } else {
+            p2Row.classList.add('hidden');
+          }
         } else {
           chBanner.classList.add('hidden');
         }
@@ -3112,12 +3911,49 @@
         // Active challenge card details
         document.getElementById('chIcon').textContent = ch.icon;
         document.getElementById('chBadge').textContent = `Défi ${ch.number} / ${CHALLENGES.length}`;
+        const modeBadge = document.getElementById('chModeBadge');
+        if (mode === 'duel') {
+          modeBadge.textContent = '⚔️ Duel 1v1';
+          modeBadge.classList.remove('hidden');
+        } else if (mode === 'duo') {
+          modeBadge.textContent = '🤝 Duo';
+          modeBadge.classList.remove('hidden');
+        } else {
+          modeBadge.classList.add('hidden');
+        }
         document.getElementById('chDoubleBadge').classList.toggle('hidden', !ch.doublePoints);
         document.getElementById('chTitle').textContent = ch.title;
         document.getElementById('chDesc').textContent = ch.description;
-        document.getElementById('verdictPointsHint').textContent = ch.doublePoints
-          ? '+4 pts (×2) si réussi • Gage si raté'
-          : '+2 pts si réussi • Gage si raté';
+
+        const ptsAward = ch.doublePoints ? 4 : 2;
+        document.getElementById('verdictPointsHint').textContent = mode === 'duel' && drawnPlayer && secondPlayer
+          ? `+${ptsAward} pts au gagnant • Gage au perdant`
+          : (mode === 'duo' && drawnPlayer && secondPlayer
+            ? `+${ptsAward} pts chacun si réussi`
+            : `+${ptsAward} pts${ch.doublePoints ? ' (×2)' : ''} si réussi • Gage si raté`);
+
+        // Verdict UI (locked vs Duel 1v1 vs Solo/Duo)
+        const isLocked = Boolean(currentTurnVerdict && currentTurnVerdict.challengeId === ch.id);
+        const soloBtns = document.getElementById('verdictButtonsSolo');
+        const duelBtns = document.getElementById('verdictButtonsDuel');
+        const lockedRow = document.getElementById('verdictLockedRow');
+
+        if (isLocked) {
+          soloBtns.classList.add('hidden');
+          duelBtns.classList.add('hidden');
+          lockedRow.classList.remove('hidden');
+          document.getElementById('verdictLockedText').textContent = currentTurnVerdict.label;
+        } else if (mode === 'duel' && drawnPlayer && secondPlayer) {
+          soloBtns.classList.add('hidden');
+          lockedRow.classList.add('hidden');
+          duelBtns.classList.remove('hidden');
+          document.getElementById('btnDuelWin1').textContent = `🏆 ${drawnPlayer.emoji} ${drawnPlayer.name}`;
+          document.getElementById('btnDuelWin2').textContent = `🏆 ${secondPlayer.emoji} ${secondPlayer.name}`;
+        } else {
+          duelBtns.classList.add('hidden');
+          lockedRow.classList.add('hidden');
+          soloBtns.classList.remove('hidden');
+        }
 
         const isDone = doneSet.has(ch.id);
         const doneBtn = document.getElementById('btnToggleDone');
@@ -3146,15 +3982,27 @@
         if (ch.id === 'quisuisje') renderCharacterGenerator();
         if (isDrawingChallenge) renderDrawingGenerator();
         if (ch.id === 'mime_express') renderMimeGenerator();
+        renderPromptGenerator(ch);
 
         if (syncTimerIfIdle && !timerState.running && timerState.mode !== ch.timerMode) {
           initTimerForChallenge(ch);
         } else {
+          renderTimerPresets();
           renderTimerUI();
         }
-
+        renderChronoTrialsUI();
         renderQuickGages();
       }
+
+      document.getElementById('btnSwapPartner').addEventListener('click', () => {
+        const drawnPlayer = state.players.find((p) => p.id === state.wheel.lastWinnerId);
+        if (!drawnPlayer) return;
+        state.secondPlayerId = pickPartnerFor(drawnPlayer.id, state.secondPlayerId);
+        saveState();
+        Sound.click();
+        Haptics.tap();
+        renderChallengesTab(false);
+      });
 
       document.getElementById('btnToggleDone').addEventListener('click', () => {
         const ch = CHALLENGES[state.activeChallengeIndex];
@@ -3186,20 +4034,11 @@
         switchTab('roue');
       });
 
-      document.querySelectorAll('[data-ch-player-pts]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const pts = Number(btn.dataset.chPlayerPts);
-          const drawnPlayer = state.players.find((p) => p.id === state.wheel.lastWinnerId);
-          if (!drawnPlayer) return;
-          adjustPlayerScore(drawnPlayer.id, pts);
-          renderChallengesTab(false);
-        });
-      });
-
       document.getElementById('btnRandomChallenge').addEventListener('click', () => {
         const pick = pickRandomChallengeIndex();
         state.challengeCategory = 'Tous';
         Sound.gageReveal();
+        Haptics.tap();
         selectChallenge(pick);
         showToast(`🎲 Défi #${CHALLENGES[pick].number} : ${CHALLENGES[pick].shortTitle}`, 'cyan');
       });
@@ -3208,18 +4047,30 @@
         const pick = pickRandomChallengeIndex();
         state.challengeCategory = 'Tous';
         Sound.gageReveal();
+        Haptics.tap();
         selectChallenge(pick);
         showToast(`🎲 Défi #${CHALLENGES[pick].number} : ${CHALLENGES[pick].shortTitle}`, 'cyan');
       });
 
       document.getElementById('btnChallengeSuccess').addEventListener('click', () => openVerdictModal(true));
       document.getElementById('btnChallengeFail').addEventListener('click', () => openVerdictModal(false));
+      document.getElementById('btnDuelWin1').addEventListener('click', () => {
+        const p1 = state.players.find((p) => p.id === state.wheel.lastWinnerId);
+        if (p1) openVerdictModal(true, p1.id);
+      });
+      document.getElementById('btnDuelWin2').addEventListener('click', () => {
+        const p1 = state.players.find((p) => p.id === state.wheel.lastWinnerId);
+        const p2 = getActiveSecondPlayer(p1);
+        if (p2) openVerdictModal(true, p2.id);
+      });
+      document.getElementById('btnUndoVerdict').addEventListener('click', undoCurrentTurnVerdict);
 
       document.getElementById('btnVerdictRerollGage').addEventListener('click', () => {
         const gage = drawNextUniqueGage();
         document.getElementById('verdictGageEmoji').textContent = gage.emoji;
         document.getElementById('verdictGageText').textContent = gage.text;
         Sound.gageReveal();
+        Haptics.tap();
       });
 
       document.getElementById('btnVerdictNextRandom').addEventListener('click', () => {
@@ -3227,6 +4078,7 @@
         const pick = pickRandomChallengeIndex();
         state.challengeCategory = 'Tous';
         Sound.gageReveal();
+        Haptics.tap();
         selectChallenge(pick);
         showToast(`🎲 Nouveau défi : ${CHALLENGES[pick].shortTitle}`, 'cyan');
       });
@@ -3249,25 +4101,38 @@
       /* =========================================================
          TAB 4 : SCORES & GAGES
       ========================================================= */
+      function computeRanks(sortedPlayers) {
+        const ranks = [];
+        sortedPlayers.forEach((p, idx) => {
+          if (idx === 0) ranks.push(1);
+          else if (p.score === sortedPlayers[idx - 1].score) ranks.push(ranks[idx - 1]);
+          else ranks.push(idx + 1);
+        });
+        return ranks;
+      }
+
       function adjustPlayerScore(playerId, delta) {
         const player = state.players.find((p) => p.id === playerId);
         if (!player) return;
         player.score = Math.max(-99, player.score + delta);
         saveState();
         Sound.point(delta);
+        Haptics.tap();
         const sign = delta > 0 ? '+' : '';
         showToast(`${player.emoji} ${player.name} : ${sign}${delta} pt${Math.abs(delta) > 1 ? 's' : ''}`, delta > 0 ? 'emerald' : 'rose');
         if (state.activeTab === 'scores') renderScoresTab();
+        if (delta > 0) checkScoreGoal();
       }
 
       function renderScoresTab() {
         const sorted = [...state.players].sort((a, b) => b.score - a.score);
+        const ranks = computeRanks(sorted);
 
         // Finale double points hint
         const activeCh = CHALLENGES[state.activeChallengeIndex];
         document.getElementById('doublePointsHint').classList.toggle('hidden', !activeCh || !activeCh.doublePoints);
 
-        // Podium
+        // Podium (with proper tie handling!)
         const podium = document.getElementById('podiumContainer');
         const leaderNote = document.getElementById('podiumLeaderNote');
         podium.innerHTML = '';
@@ -3282,36 +4147,50 @@
           `;
         } else {
           const allZero = sorted.every((p) => p.score === 0);
-          leaderNote.textContent = allZero ? 'La partie commence !' : `En tête : ${sorted[0].name}`;
+          const tiedFirst = sorted.filter((p) => p.score === sorted[0].score);
+          const goalTxt = state.scoreGoal > 0 ? ` • But : ${state.scoreGoal}` : '';
+          if (allZero) {
+            leaderNote.textContent = `À vous de jouer !${goalTxt}`;
+          } else if (tiedFirst.length > 1) {
+            leaderNote.textContent = `Ex-æquo en tête (${tiedFirst.length})${goalTxt}`;
+          } else {
+            leaderNote.textContent = `En tête : ${sorted[0].name}${goalTxt}`;
+          }
 
           // Order visually: 2nd (left), 1st (center), 3rd (right)
           const slots = [
-            { player: sorted[1], rank: 2, medal: '🥈', height: 'h-24', barStyle: 'from-slate-400/35 to-slate-600/20 border-slate-400/50', textCol: 'text-slate-200' },
-            { player: sorted[0], rank: 1, medal: '👑', height: 'h-32', barStyle: 'from-amber-400/40 to-yellow-600/20 border-amber-400/70 shadow-[0_0_24px_-4px_rgba(251,191,36,0.5)]', textCol: 'text-amber-300' },
-            { player: sorted[2], rank: 3, medal: '🥉', height: 'h-20', barStyle: 'from-orange-500/35 to-amber-800/20 border-orange-500/50', textCol: 'text-orange-300' }
+            { idx: 1, height: 'h-24', barStyle: 'from-slate-400/35 to-slate-600/20 border-slate-400/50', textCol: 'text-slate-200' },
+            { idx: 0, height: 'h-32', barStyle: 'from-amber-400/40 to-yellow-600/20 border-amber-400/70 shadow-[0_0_24px_-4px_rgba(251,191,36,0.5)]', textCol: 'text-amber-300' },
+            { idx: 2, height: 'h-20', barStyle: 'from-orange-500/35 to-amber-800/20 border-orange-500/50', textCol: 'text-orange-300' }
           ];
 
           slots.forEach((slot) => {
-            if (!slot.player) {
+            const p = sorted[slot.idx];
+            if (!p) {
               const spacer = document.createElement('div');
               spacer.className = 'flex-1 max-w-[110px]';
               podium.appendChild(spacer);
               return;
             }
-            const p = slot.player;
+            const realRank = ranks[slot.idx];
+            const isTied = !allZero && ranks.filter((r) => r === realRank).length > 1;
+            const medal = allZero ? '⭐' : (realRank === 1 ? '👑' : realRank === 2 ? '🥈' : '🥉');
+            const rankText = allZero ? '—' : (isTied ? `#${realRank} ex-æquo` : `#${realRank}`);
+            const heightClass = allZero ? 'h-24' : (realRank === 1 ? 'h-32' : realRank === 2 ? 'h-24' : 'h-20');
+
             const col = document.createElement('div');
             col.className = 'flex flex-1 max-w-[116px] flex-col items-center';
             col.innerHTML = `
-              <div class="text-xl mb-1">${slot.medal}</div>
+              <div class="text-xl mb-1">${medal}</div>
               <div class="flex h-12 w-12 items-center justify-center rounded-2xl text-2xl shadow-lg mb-1.5"
                 style="background:${p.color}30; border: 2px solid ${p.color};">
                 ${p.emoji}
               </div>
               <p class="w-full truncate text-center text-xs font-extrabold text-white mb-2">${escapeHtml(p.name)}</p>
-              <div class="flex ${slot.height} w-full flex-col items-center justify-center rounded-t-2xl border bg-gradient-to-b ${slot.barStyle} px-2">
+              <div class="flex ${heightClass} w-full flex-col items-center justify-center rounded-t-2xl border bg-gradient-to-b ${slot.barStyle} px-1.5">
                 <span class="text-lg font-black ${slot.textCol} tabular-nums">${p.score}</span>
                 <span class="text-[10px] font-bold uppercase tracking-wider text-slate-300">pt${Math.abs(p.score) > 1 ? 's' : ''}</span>
-                <span class="mt-1 text-[10px] font-extrabold text-slate-400">#${slot.rank}</span>
+                <span class="mt-1 text-[10px] font-extrabold text-slate-400 text-center leading-tight">${rankText}</span>
               </div>
             `;
             podium.appendChild(col);
@@ -3329,8 +4208,10 @@
             </div>
           `;
         } else {
+          const allZero = sorted.every((p) => p.score === 0);
           sorted.forEach((player, idx) => {
-            const rankBadge = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
+            const realRank = ranks[idx];
+            const rankBadge = allZero ? '•' : (realRank === 1 ? '🥇' : realRank === 2 ? '🥈' : realRank === 3 ? '🥉' : `#${realRank}`);
             const card = document.createElement('div');
             card.className = 'card-elevated rounded-3xl p-3.5 space-y-3';
             card.innerHTML = `

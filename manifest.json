@@ -1,7 +1,7 @@
 {
   "name": "Défis entre amis",
   "short_name": "Défis Amis",
-  "description": "Application de défis d'intérieur entre amis avec roue de la fortune, chronos, scores et gages.",
+  "description": "Application mobile de 52 défis d'intérieur et 55 gages entre amis avec roue de la fortune, chronos, duels et podium.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -11,10 +11,22 @@
   "lang": "fr",
   "icons": [
     {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
       "src": "./icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ]
 }
